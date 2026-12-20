@@ -362,6 +362,102 @@ namespace LuminaryMaze.EditorTools
             hud.touchGuide = AddText("TouchGuide","USE THE ON-SCREEN CONTROLS",new Vector2(.5f,.035f),new Vector2(760,48),17);
             hud.guardian = chase; hud.player = player.transform;
 
+            GameObject MakeOverlayRoot(string name, Color backdrop)
+            {
+                var rootObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+                rootObject.transform.SetParent(canvasGo.transform, false);
+                var rootRect = rootObject.GetComponent<RectTransform>();
+                rootRect.anchorMin = Vector2.zero;
+                rootRect.anchorMax = Vector2.one;
+                rootRect.offsetMin = Vector2.zero;
+                rootRect.offsetMax = Vector2.zero;
+                var rootImage = rootObject.GetComponent<Image>();
+                rootImage.color = backdrop;
+                rootImage.raycastTarget = true;
+                return rootObject;
+            }
+            RectTransform AddOverlayPanel(string name, Transform parent, Vector2 anchor, Vector2 size, Color color)
+            {
+                var panelObject = new GameObject(name, typeof(RectTransform), typeof(Image));
+                panelObject.transform.SetParent(parent, false);
+                var panelRect = panelObject.GetComponent<RectTransform>();
+                panelRect.anchorMin = panelRect.anchorMax = anchor;
+                panelRect.pivot = new Vector2(.5f, .5f);
+                panelRect.anchoredPosition = Vector2.zero;
+                panelRect.sizeDelta = size;
+                var panelImage = panelObject.GetComponent<Image>();
+                panelImage.color = color;
+                panelImage.raycastTarget = false;
+                return panelRect;
+            }
+            TMP_Text AddOverlayText(string name, string value, Transform parent, Vector2 anchor,
+                Vector2 size, int fontSize, Color color)
+            {
+                var textObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+                textObject.transform.SetParent(parent, false);
+                var textRect = textObject.GetComponent<RectTransform>();
+                textRect.anchorMin = textRect.anchorMax = anchor;
+                textRect.pivot = new Vector2(.5f, .5f);
+                textRect.anchoredPosition = Vector2.zero;
+                textRect.sizeDelta = size;
+                var label = textObject.GetComponent<TextMeshProUGUI>();
+                label.text = value;
+                label.fontSize = fontSize;
+                label.color = color;
+                label.alignment = TextAlignmentOptions.Center;
+                label.enableAutoSizing = true;
+                label.fontSizeMin = Mathf.Max(16, fontSize * .65f);
+                label.fontSizeMax = fontSize;
+                return label;
+            }
+            Button AddOverlayButton(string name, string caption, Transform parent, Vector2 anchor,
+                Vector2 size, Color color)
+            {
+                var buttonRect = AddOverlayPanel(name, parent, anchor, size, color);
+                var button = buttonRect.gameObject.AddComponent<Button>();
+                button.targetGraphic = buttonRect.GetComponent<Image>();
+                var colors = button.colors;
+                colors.normalColor = color;
+                colors.highlightedColor = Color.Lerp(color, Color.white, .18f);
+                colors.pressedColor = Color.Lerp(color, Color.black, .18f);
+                button.colors = colors;
+                AddOverlayText(name + "Label", caption, buttonRect, new Vector2(.5f,.5f),
+                    size - new Vector2(24f,16f), 30, Color.white);
+                return button;
+            }
+
+            var menuRoot = MakeOverlayRoot("TitleScreen", new Color(.012f,.025f,.055f,.96f));
+            var menuCard = AddOverlayPanel("TitleCard", menuRoot.transform, new Vector2(.5f,.5f),
+                new Vector2(1040f,680f), new Color(.035f,.075f,.13f,.98f));
+            AddOverlayText("TitleEyebrow","AETHER MAZE  /  NIGHTFALL",menuCard,new Vector2(.5f,.83f),
+                new Vector2(820f,54f),24,new Color(.38f,.85f,1f));
+            AddOverlayText("GameTitle","LUMINARY\\nMAZE",menuCard,new Vector2(.5f,.64f),
+                new Vector2(900f,190f),86,Color.white);
+            AddOverlayText("TitleSubtitle","A living maze. A watching guardian. Find the light.",menuCard,
+                new Vector2(.5f,.43f),new Vector2(900f,70f),27,new Color(.72f,.84f,.96f));
+            hud.startButton = AddOverlayButton("StartButton","ENTER THE MAZE",menuCard,
+                new Vector2(.5f,.25f),new Vector2(460f,100f),new Color(.04f,.48f,.68f,1f));
+            AddOverlayText("TitleFooter","COLLECT THE AETHER GEMS  •  UNLOCK THE EXIT  •  SURVIVE",menuCard,
+                new Vector2(.5f,.09f),new Vector2(900f,46f),18,new Color(.5f,.67f,.8f));
+            hud.menuRoot = menuRoot;
+            menuRoot.SetActive(true);
+
+            var resultRoot = MakeOverlayRoot("ResultsScreen", new Color(.012f,.025f,.055f,.96f));
+            var resultCard = AddOverlayPanel("ResultsCard", resultRoot.transform, new Vector2(.5f,.5f),
+                new Vector2(1040f,620f), new Color(.035f,.075f,.13f,.99f));
+            AddOverlayText("ResultsEyebrow","THE MAZE REMEMBERS",resultCard,new Vector2(.5f,.82f),
+                new Vector2(820f,48f),22,new Color(.38f,.85f,1f));
+            hud.resultTitle = AddOverlayText("ResultsTitle","MAZE CONQUERED",resultCard,new Vector2(.5f,.64f),
+                new Vector2(900f,110f),58,Color.white);
+            hud.resultSummary = AddOverlayText("ResultsSummary","",resultCard,new Vector2(.5f,.44f),
+                new Vector2(900f,110f),26,new Color(.72f,.84f,.96f));
+            hud.retryButton = AddOverlayButton("RetryButton","PLAY AGAIN",resultCard,
+                new Vector2(.34f,.2f),new Vector2(380f,88f),new Color(.04f,.48f,.68f,1f));
+            hud.menuButton = AddOverlayButton("MenuButton","TITLE SCREEN",resultCard,
+                new Vector2(.68f,.2f),new Vector2(340f,88f),new Color(.18f,.25f,.38f,1f));
+            hud.resultRoot = resultRoot;
+            resultRoot.SetActive(false);
+
             var mapGo = new GameObject("Minimap Camera");
             var mapCamera = mapGo.AddComponent<Camera>();
             mapCamera.orthographic = true; mapCamera.orthographicSize = 46f; mapCamera.clearFlags = CameraClearFlags.SolidColor;
