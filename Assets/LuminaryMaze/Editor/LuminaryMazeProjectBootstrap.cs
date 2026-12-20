@@ -201,6 +201,61 @@ namespace LuminaryMaze.EditorTools
         }
 
 
+        static Transform CreateFallbackPart(string name, PrimitiveType type, Transform parent,
+            Vector3 position, Vector3 scale, Material material, Vector3 rotation = default)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(rotation);
+            part.transform.localScale = scale;
+            var collider = part.GetComponent<Collider>();
+            if (collider) Object.DestroyImmediate(collider);
+            var renderer = part.GetComponent<Renderer>();
+            if (renderer && material) renderer.sharedMaterial = material;
+            return part.transform;
+        }
+
+        static ProceduralCharacterAnimator BuildFallbackCharacter(GameObject owner, bool guardian,
+            Material bodyMaterial, Material accentMaterial, Material eyeMaterial)
+        {
+            var visual = new GameObject(guardian ? "GuardianRig" : "RunnerRig");
+            visual.transform.SetParent(owner.transform, false);
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            var torso = CreateFallbackPart("Torso", PrimitiveType.Capsule, visual.transform,
+                new Vector3(0f, .98f, 0f), guardian ? new Vector3(.82f, .9f, .62f) : new Vector3(.48f, .68f, .34f), bodyMaterial);
+            var head = CreateFallbackPart("Head", PrimitiveType.Sphere, visual.transform,
+                new Vector3(0f, guardian ? 1.72f : 1.62f, .02f), guardian ? new Vector3(.58f, .58f, .55f) : new Vector3(.36f, .36f, .34f), accentMaterial);
+            var leftArm = CreateFallbackPart("LeftArm", PrimitiveType.Capsule, visual.transform,
+                new Vector3(guardian ? -.48f : -.34f, 1.02f, 0f), guardian ? new Vector3(.25f, .76f, .25f) : new Vector3(.17f, .58f, .17f), bodyMaterial, new Vector3(0f, 0f, -8f));
+            var rightArm = CreateFallbackPart("RightArm", PrimitiveType.Capsule, visual.transform,
+                new Vector3(guardian ? .48f : .34f, 1.02f, 0f), guardian ? new Vector3(.25f, .76f, .25f) : new Vector3(.17f, .58f, .17f), bodyMaterial, new Vector3(0f, 0f, 8f));
+            var leftLeg = CreateFallbackPart("LeftLeg", PrimitiveType.Capsule, visual.transform,
+                new Vector3(-.16f, .36f, 0f), guardian ? new Vector3(.3f, .78f, .32f) : new Vector3(.19f, .58f, .2f), accentMaterial);
+            var rightLeg = CreateFallbackPart("RightLeg", PrimitiveType.Capsule, visual.transform,
+                new Vector3(.16f, .36f, 0f), guardian ? new Vector3(.3f, .78f, .32f) : new Vector3(.19f, .58f, .2f), accentMaterial);
+            if (guardian)
+            {
+                CreateFallbackPart("LeftEye", PrimitiveType.Sphere, visual.transform,
+                    new Vector3(-.12f, 1.76f, .27f), Vector3.one * .085f, eyeMaterial);
+                CreateFallbackPart("RightEye", PrimitiveType.Sphere, visual.transform,
+                    new Vector3(.12f, 1.76f, .27f), Vector3.one * .085f, eyeMaterial);
+                CreateFallbackPart("ChestCore", PrimitiveType.Sphere, visual.transform,
+                    new Vector3(0f, 1.08f, .29f), Vector3.one * .2f, eyeMaterial);
+            }
+            var animator = owner.AddComponent<ProceduralCharacterAnimator>();
+            animator.root = visual.transform;
+            animator.torso = torso;
+            animator.head = head;
+            animator.leftArm = leftArm;
+            animator.rightArm = rightArm;
+            animator.leftLeg = leftLeg;
+            animator.rightLeg = rightLeg;
+            return animator;
+        }
+
         static AudioClip CreateGemPickupClip()
         {
             const int rate = 22050;
@@ -256,6 +311,10 @@ namespace LuminaryMaze.EditorTools
             var fallbackTree = CreatePrimitivePrefab("FallbackTreeVisual", PrimitiveType.Capsule,
                 new Vector3(.8f, 1.2f, .8f), fallbackFoliageMat, "Assets/LuminaryMaze/Prefabs/Generated");
             var gemMat = MakeMaterial("AetherGem_Cyan", new Color(.05f, .9f, 1f), 2.5f);
+            var runnerMat = MakeMaterial("Runner_Mooncloth", new Color(.12f, .38f, .62f), .18f);
+            var runnerAccentMat = MakeMaterial("Runner_SilverTrim", new Color(.62f, .82f, .95f), .35f);
+            var guardianMat = MakeMaterial("Guardian_Obsidian", new Color(.12f, .16f, .25f), .45f);
+            var guardianEyeMat = MakeMaterial("Guardian_CrimsonCore", new Color(1f, .035f, .12f), 3f);
             var portalMat = MakeMaterial("ExitPortal_Violet", new Color(.55f, .18f, 1f), 2f);
             var floor = CreatePrimitivePrefab("FloorTile", PrimitiveType.Cube, new Vector3(4f, .22f, 4f), groundMat, "Assets/LuminaryMaze/Prefabs/Generated");
             var gem = CreatePrimitivePrefab("AetherGem", PrimitiveType.Sphere, new Vector3(.42f, .62f, .42f), gemMat, "Assets/LuminaryMaze/Prefabs/Generated");
@@ -301,20 +360,38 @@ namespace LuminaryMaze.EditorTools
             maze.wallVariants = new[] { wall, treeWall }; maze.gemPrefab = gem;
             maze.exitPrefab = gatePrefab; maze.startMarkerPrefab = startPrefab;
 
+            bool usingFallbackHero = !hero;
             var player = hero ? (GameObject)PrefabUtility.InstantiatePrefab(hero) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Runner"; player.transform.position = new Vector3(2f, .25f, 2f); player.transform.localScale = Vector3.one;
             foreach (var col in player.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             var cc = player.GetComponent<CharacterController>(); if (!cc) cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f; cc.radius = .38f; cc.center = new Vector3(0,.9f,0);
             if (!player.GetComponent<RunnerController>()) player.AddComponent<RunnerController>();
+            if (usingFallbackHero)
+            {
+                var primitiveRenderer = player.GetComponent<Renderer>();
+                if (primitiveRenderer) primitiveRenderer.enabled = false;
+                var rig = BuildFallbackCharacter(player, false, runnerMat, runnerAccentMat, gemMat);
+                var runner = player.GetComponent<RunnerController>();
+                runner.visualRoot = rig.root;
+                rig.runner = runner;
+            }
             var hand = new GameObject("Lantern"); hand.transform.SetParent(player.transform); hand.transform.localPosition = new Vector3(.35f,1.15f,.2f);
             var lamp = hand.AddComponent<Light>(); lamp.type = LightType.Point; lamp.color = new Color(1f,.55f,.25f); lamp.range = 7f; lamp.intensity = 2.2f;
 
+            bool usingFallbackGuardian = !monster;
             var enemy = monster ? (GameObject)PrefabUtility.InstantiatePrefab(monster) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
             enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(maze.width * maze.cellSize - maze.cellSize * .5f,.1f,maze.height * maze.cellSize - maze.cellSize * .5f);
             foreach (var col in enemy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
-            var chase = enemy.GetComponent<GuardianChase>(); chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
+            var chase = enemy.GetComponent<GuardianChase>();
+            if (usingFallbackGuardian)
+            {
+                var primitiveRenderer = enemy.GetComponent<Renderer>();
+                if (primitiveRenderer) primitiveRenderer.enabled = false;
+                var rig = BuildFallbackCharacter(enemy, true, guardianMat, portalMat, guardianEyeMat);
+                rig.guardian = chase;
+            } chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
             var horn = new GameObject("GuardianHornGlow"); horn.transform.SetParent(enemy.transform,false); horn.transform.localPosition = new Vector3(0f,2.1f,0f);
             var hornLight = horn.AddComponent<Light>(); hornLight.type = LightType.Point; hornLight.color = new Color(1f,.12f,.28f); hornLight.range = 4f; hornLight.intensity = 3f; hornLight.enabled = false;
             chase.hornGlow = hornLight;
