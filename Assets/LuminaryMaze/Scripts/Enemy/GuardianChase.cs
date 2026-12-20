@@ -211,7 +211,7 @@ namespace LuminaryMaze
             Vector2Int current = WorldCell(player.position);
             if (runner == null || runner.MotionAmount < .18f) return current;
 
-            Vector3 heading = player.forward;
+            Vector3 heading = runner.CurrentHeading;
             Vector2Int step = Mathf.Abs(heading.x) >= Mathf.Abs(heading.z)
                 ? (heading.x >= 0f ? Vector2Int.right : Vector2Int.left)
                 : (heading.z >= 0f ? Vector2Int.up : Vector2Int.down);
