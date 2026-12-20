@@ -7,7 +7,7 @@ namespace LuminaryMaze
     public sealed class HudPresenter : MonoBehaviour
     {
         public TMP_Text timerText, scoreText, gemText, stageText, chaseText, objectiveText, bestText, stateText, touchGuide;
-        public TMP_Text resultTitle, resultSummary;
+        public TMP_Text resultTitle, resultSummary, titleStats;
         public GameObject menuRoot, resultRoot;
         public Button startButton, retryButton, menuButton;
         public GuardianChase guardian;
@@ -167,6 +167,7 @@ namespace LuminaryMaze
             }
             if (stageText) stageText.text = "STAGE  " + game.Stage;
             if (bestText) bestText.text = "BEST  " + game.BestScore;
+            if (titleStats) titleStats.text = "BEST SCORE  " + game.BestScore + "    •    STAGE  " + game.Stage;
             if (objectiveText)
             {
                 objectiveText.text = game.ExitUnlocked
