@@ -17,6 +17,7 @@ namespace LuminaryMaze
         bool subscribed;
         CanvasGroup menuCanvasGroup, resultCanvasGroup;
         float menuTargetAlpha, resultTargetAlpha;
+        float resultPulsePhase;
         int layoutWidth;
         int layoutHeight;
 
@@ -81,6 +82,7 @@ namespace LuminaryMaze
 
             AnimateOverlay(menuRoot, menuCanvasGroup, menuTargetAlpha);
             AnimateOverlay(resultRoot, resultCanvasGroup, resultTargetAlpha);
+            AnimateResultTitle();
 
             if (chaseText && guardian && player)
             {
@@ -176,6 +178,40 @@ namespace LuminaryMaze
                 root.SetActive(true);
         }
 
+        void AnimateResultTitle()
+        {
+            if (!resultTitle || resultTargetAlpha <= .01f) return;
+            resultPulsePhase += Time.unscaledDeltaTime * 2.8f;
+            float pulse = 1f + Mathf.Sin(resultPulsePhase) * .018f;
+            resultTitle.rectTransform.localScale = Vector3.one * pulse;
+        }
+
+        void SpawnResultEffect(RunState state)
+        {
+            if (!player) return;
+            var effectObject = new GameObject(state == RunState.Won ? "VictoryBurst" : "DefeatBurst");
+            effectObject.transform.position = player.position + Vector3.up * 1.4f;
+            var particles = effectObject.AddComponent<ParticleSystem>();
+            var main = particles.main;
+            main.duration = .9f;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, 1.1f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.055f, .14f);
+            Color primary = state == RunState.Won ? new Color(.25f, 1f, .82f) : new Color(1f, .2f, .24f);
+            Color secondary = state == RunState.Won ? new Color(.35f, .65f, 1f) : new Color(1f, .55f, .2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(primary, secondary);
+            main.gravityModifier = state == RunState.Won ? -.08f : .35f;
+            var emission = particles.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, state == RunState.Won ? 48 : 30) });
+            var shape = particles.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = .35f;
+            particles.Play();
+            Destroy(effectObject, 2.2f);
+        }
+
         void Refresh()
         {
             var game = GameManager.Instance;
@@ -215,6 +251,9 @@ namespace LuminaryMaze
         void OnState(RunState state)
         {
             Refresh();
+            if (state == RunState.Won || state == RunState.Lost) SpawnResultEffect(state);
+            resultPulsePhase = 0f;
+            if (resultTitle) resultTitle.rectTransform.localScale = Vector3.one;
             bool showMenu = state == RunState.Menu;
             bool showResults = state == RunState.Won || state == RunState.Lost;
             PrepareOverlay(menuRoot, ref menuCanvasGroup);
