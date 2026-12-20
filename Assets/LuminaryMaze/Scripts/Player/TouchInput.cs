@@ -118,13 +118,10 @@ namespace LuminaryMaze
                 bool overUi = EventSystem.current != null &&
                     EventSystem.current.IsPointerOverGameObject(touch.fingerId);
                 if (touch.phase == TouchPhase.Began && overUi) continue;
-
-                if (touch.phase == TouchPhase.Began && GameManager.Instance != null &&
-                    (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
-                {
-                    AutoStartRun.RestartCurrentRun();
-                    return;
-                }
+                if (GameManager.Instance == null ||
+                    GameManager.Instance.State == RunState.Menu ||
+                    GameManager.Instance.State == RunState.Won ||
+                    GameManager.Instance.State == RunState.Lost) continue;
 
                 if (touch.phase == TouchPhase.Began)
                 {
