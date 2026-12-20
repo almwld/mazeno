@@ -81,7 +81,7 @@ namespace LuminaryMaze
             AnimatePresence();
             attackCooldown = Mathf.Max(0f, attackCooldown - Time.deltaTime);
             float distance = Vector3.Distance(transform.position, player.position);
-            bool detected = distance <= detectRange;
+            bool detected = distance <= detectRange && HasLineOfSight(WorldCell(transform.position), WorldCell(player.position));
             if (detected)
             {
                 lastKnownCell = WorldCell(player.position);
@@ -206,6 +206,45 @@ namespace LuminaryMaze
             return new Vector2Int(
                 Mathf.Clamp(Mathf.FloorToInt((position.x - maze.transform.position.x) / maze.cellSize), 0, maze.width - 1),
                 Mathf.Clamp(Mathf.FloorToInt((position.z - maze.transform.position.z) / maze.cellSize), 0, maze.height - 1));
+        }
+
+        bool HasLineOfSight(Vector2Int from, Vector2Int to)
+        {
+            int x = from.x;
+            int y = from.y;
+            int dx = Mathf.Abs(to.x - from.x);
+            int dy = Mathf.Abs(to.y - from.y);
+            int stepX = from.x < to.x ? 1 : -1;
+            int stepY = from.y < to.y ? 1 : -1;
+            int error = dx - dy;
+
+            while (x != to.x || y != to.y)
+            {
+                int doubledError = error * 2;
+                int nextX = x;
+                int nextY = y;
+                if (doubledError > -dy) { error -= dy; nextX += stepX; }
+                if (doubledError < dx) { error += dx; nextY += stepY; }
+
+                Vector2Int current = new Vector2Int(x, y);
+                Vector2Int next = new Vector2Int(nextX, nextY);
+                if (nextX != x && nextY != y)
+                {
+                    Vector2Int horizontal = new Vector2Int(nextX, y);
+                    Vector2Int vertical = new Vector2Int(x, nextY);
+                    bool horizontalRoute = maze.CanMove(current, horizontal) && maze.CanMove(horizontal, next);
+                    bool verticalRoute = maze.CanMove(current, vertical) && maze.CanMove(vertical, next);
+                    if (!horizontalRoute && !verticalRoute) return false;
+                }
+                else if (!maze.CanMove(current, next))
+                {
+                    return false;
+                }
+
+                x = nextX;
+                y = nextY;
+            }
+            return true;
         }
 
         Vector2Int InterceptCell()
