@@ -8,6 +8,9 @@ namespace LuminaryMaze {
   public Transform mazeRoot; public int gemCount=18; public int Seed;
   [Range(0f,.45f)] public float braidChancePerStage=.035f;
   public GameObject[] wallVariants;
+  [Header("Ground detail") ] public Material grassMaterial;
+  [Range(1,4)] public int grassTuftsPerCell=2;
+  [Min(.05f)] public float grassBladeHeight=.34f;
   Cell[,] cells; public Vector2Int StartCell=>new Vector2Int(0,0); public Vector2Int ExitCell=>new Vector2Int(width-1,height-1);
   public bool Ready {get;private set;}
   static readonly Vector2Int[] D={Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};
@@ -22,7 +25,7 @@ namespace LuminaryMaze {
    for(int x=0;x<width;x++)for(int y=0;y<height;y++)cells[x,y]=new Cell{north=true,east=true,south=true,west=true};
    var stack=new Stack<Vector2Int>();var options=new List<Vector2Int>(4);Vector2Int cur=StartCell;cells[cur.x,cur.y].visited=true;stack.Push(cur);
    while(stack.Count>0){cur=stack.Peek();options.Clear();foreach(var d in D){var n=cur+d;if(InBounds(n)&&!cells[n.x,n.y].visited)options.Add(n);}if(options.Count==0){stack.Pop();continue;}var next=options[Random.Range(0,options.Count)];Open(cur,next);cells[next.x,next.y].visited=true;stack.Push(next);}
-   int stage=GameManager.Instance?GameManager.Instance.Stage:1;BraidDeadEnds(Mathf.Clamp01(braidChancePerStage*Mathf.Max(0,stage-1)));ApplyStageAtmosphere(stage);BuildGeometry(stage);int stageGemCount=Mathf.Min(gemCount+Mathf.Max(0,stage-1)*2,width*height-2);PlaceGems(stageGemCount);if(GameManager.Instance)GameManager.Instance.SetGemTarget(gemPrefab?stageGemCount:0);if(exitPrefab)Instantiate(exitPrefab,CellWorld(ExitCell),Quaternion.identity,mazeRoot);if(startMarkerPrefab)Instantiate(startMarkerPrefab,CellWorld(StartCell),Quaternion.identity,mazeRoot);Ready=true;
+   int stage=GameManager.Instance?GameManager.Instance.Stage:1;BraidDeadEnds(Mathf.Clamp01(braidChancePerStage*Mathf.Max(0,stage-1)));ApplyStageAtmosphere(stage);BuildGeometry(stage);BuildGrass();int stageGemCount=Mathf.Min(gemCount+Mathf.Max(0,stage-1)*2,width*height-2);PlaceGems(stageGemCount);if(GameManager.Instance)GameManager.Instance.SetGemTarget(gemPrefab?stageGemCount:0);if(exitPrefab)Instantiate(exitPrefab,CellWorld(ExitCell),Quaternion.identity,mazeRoot);if(startMarkerPrefab)Instantiate(startMarkerPrefab,CellWorld(StartCell),Quaternion.identity,mazeRoot);Ready=true;
   }
   void BraidDeadEnds(float chance){if(chance<=0f)return;for(int x=0;x<width;x++)for(int y=0;y<height;y++){var cell=cells[x,y];int walls=(cell.north?1:0)+(cell.east?1:0)+(cell.south?1:0)+(cell.west?1:0);if(walls!=3||Random.value>chance)continue;int start=Random.Range(0,D.Length);for(int i=0;i<D.Length;i++){var next=new Vector2Int(x,y)+D[(start+i)%D.Length];if(InBounds(next)&&CanMove(new Vector2Int(x,y),next)==false){Open(new Vector2Int(x,y),next);break;}}}}
   void Open(Vector2Int a,Vector2Int b){var c=cells[a.x,a.y];var n=cells[b.x,b.y];if(b==a+Vector2Int.up){c.north=false;n.south=false;}else if(b==a+Vector2Int.right){c.east=false;n.west=false;}else if(b==a+Vector2Int.down){c.south=false;n.north=false;}else{c.west=false;n.east=false;}cells[a.x,a.y]=c;cells[b.x,b.y]=n;}
@@ -47,6 +50,58 @@ namespace LuminaryMaze {
     if(c.east)Wall(p+new Vector3(cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);
     if(x==0&&c.west)Wall(p+new Vector3(-cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);
     if(y==0&&c.south)Wall(p+new Vector3(0,0,-cellSize/2),Quaternion.identity,wallTint);
+   }
+  }
+
+  void BuildGrass()
+  {
+   if(!grassMaterial||mazeRoot==null)return;
+   var vertices=new List<Vector3>(width*height*grassTuftsPerCell*12);
+   var triangles=new List<int>(width*height*grassTuftsPerCell*18);
+   for(int x=0;x<width;x++)for(int y=0;y<height;y++)
+   {
+    // Alternate corner pairs so the center lane remains readable and traversable.
+    float inset=cellSize*.16f;
+    bool alternate=((x+y)&1)==0;
+    Vector2 a=alternate?new Vector2(inset,inset):new Vector2(cellSize-inset,inset);
+    Vector2 b=alternate?new Vector2(cellSize-inset,cellSize-inset):new Vector2(inset,cellSize-inset);
+    AddGrassTuft(vertices,triangles,x*cellSize+a.x,y*cellSize+a.y,x*17+y*31+1);
+    AddGrassTuft(vertices,triangles,x*cellSize+b.x,y*cellSize+b.y,x*23+y*13+7);
+   }
+   if(vertices.Count==0)return;
+   var mesh=new Mesh{name="MazeGrassDetailMesh"};
+   mesh.SetVertices(vertices);
+   mesh.SetTriangles(triangles,0);
+   mesh.RecalculateNormals();
+   mesh.RecalculateBounds();
+   var grass=new GameObject("MazeGrassDetails");
+   grass.transform.SetParent(mazeRoot,false);
+   var filter=grass.AddComponent<MeshFilter>();
+   filter.sharedMesh=mesh;
+   var renderer=grass.AddComponent<MeshRenderer>();
+   renderer.sharedMaterial=grassMaterial;
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   renderer.receiveShadows=false;
+  }
+  void AddGrassTuft(List<Vector3> vertices,List<int> triangles,float x,float z,int seed)
+  {
+   int blades=3;
+   for(int i=0;i<blades;i++)
+   {
+    float angle=Mathf.Repeat(seed*.173f+i*2.094f,Mathf.PI*2f);
+    Vector3 side=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*.075f;
+    Vector3 lean=new Vector3(Mathf.Sin(angle*1.7f),0,Mathf.Cos(angle*1.3f))*.10f;
+    float height=grassBladeHeight*(.72f+.28f*Mathf.PerlinNoise(seed*.11f,i*.7f));
+    Vector3 root=new Vector3(x,.13f,z)+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*.045f;
+    int start=vertices.Count;
+    vertices.Add(root-side);
+    vertices.Add(root+side);
+    vertices.Add(root+lean+Vector3.up*height+side*.12f);
+    vertices.Add(root+lean+Vector3.up*height-side*.12f);
+    triangles.Add(start);triangles.Add(start+2);triangles.Add(start+1);
+    triangles.Add(start);triangles.Add(start+3);triangles.Add(start+2);
+    triangles.Add(start+1);triangles.Add(start+2);triangles.Add(start);
+    triangles.Add(start+2);triangles.Add(start+3);triangles.Add(start);
    }
   }
   void ApplyStageAtmosphere(int stage){float progress=Mathf.Clamp01((stage-1)/12f);float hue=Mathf.Repeat(.56f+(stage-1)*.065f,1f);RenderSettings.fogColor=Color.HSVToRGB(hue,.48f,.2f);RenderSettings.ambientLight=Color.HSVToRGB(Mathf.Repeat(hue+.08f,1f),.38f,.24f);RenderSettings.fogDensity=Mathf.Lerp(.009f,.017f,progress);RenderSettings.ambientIntensity=Mathf.Lerp(.8f,.62f,progress);}
