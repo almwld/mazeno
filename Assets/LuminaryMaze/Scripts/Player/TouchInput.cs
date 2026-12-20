@@ -38,6 +38,7 @@ namespace LuminaryMaze
             if (Input.touchCount == 0)
             {
                 moveFinger = -1;
+                actionFinger = -1;
                 return;
             }
 
