@@ -74,27 +74,11 @@ namespace LuminaryMaze
         }
         void SpawnPickupBurst()
         {
-            var burstObject = new GameObject("GemPickupBurst");
-            burstObject.transform.position = transform.position;
-            var particles = burstObject.AddComponent<ParticleSystem>();
-            var main = particles.main;
-            main.duration = .45f;
-            main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.28f, .62f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 3.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.045f, .11f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.25f, .95f, 1f), new Color(.8f, .55f, 1f));
-            main.gravityModifier = -.12f;
-            var emission = particles.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
-            var shape = particles.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = .18f;
-            var renderer = burstObject.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            particles.Play();
-            Destroy(burstObject, 1.2f);
+            TransientParticleBurst.Spawn(transform.position,
+                new Color(.25f, .95f, 1f), new Color(.8f, .55f, 1f), 18,
+                .45f, new Vector2(.28f, .62f), new Vector2(1.4f, 3.2f),
+                new Vector2(.045f, .11f), -.12f,
+                ParticleSystemShapeType.Sphere, .18f, Vector3.zero);
         }
     }
 }
