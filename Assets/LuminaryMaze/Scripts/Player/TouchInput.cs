@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace LuminaryMaze
 {
@@ -41,6 +42,13 @@ namespace LuminaryMaze
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch touch = Input.GetTouch(i);
+                if (touch.phase == TouchPhase.Began && GameManager.Instance != null &&
+                    (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
+                {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                    return;
+                }
                 if (touch.position.x < Screen.width * .52f)
                 {
                     if (touch.phase == TouchPhase.Began)
