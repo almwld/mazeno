@@ -203,6 +203,7 @@ namespace LuminaryMaze.EditorTools
                 samples[i] = tone * envelope * .22f;
             }
             clip.SetData(samples, 0);
+            Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
             var path = "Assets/LuminaryMaze/Settings/AetherGemPickup.asset";
             if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) != null)
                 AssetDatabase.DeleteAsset(path);
