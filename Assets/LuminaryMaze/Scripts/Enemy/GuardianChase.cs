@@ -130,18 +130,34 @@ namespace LuminaryMaze
             }
 
             // Follow corridor cell centers, then close the final distance inside the player's cell.
-            Vector3 waypoint = path.Count > 0 ? maze.CellWorld(path.Peek()) : (detected ? player.position : transform.position);
-            Vector3 direction = waypoint - transform.position;
-            direction.y = 0f;
-            if (direction.magnitude < .35f && path.Count > 0)
+            if (path.Count > 0)
             {
-                path.Dequeue();
+                Vector3 waypoint = maze.CellWorld(path.Peek());
+                Vector3 direction = waypoint - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude <= .1225f)
+                {
+                    path.Dequeue();
+                }
+                else
+                {
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                    transform.position = Vector3.MoveTowards(transform.position, waypoint,
+                        speed * Time.deltaTime);
+                }
             }
-            else if (direction.sqrMagnitude > .001f)
+            else if (detected)
             {
-                transform.rotation = Quaternion.Slerp(transform.rotation,
-                    Quaternion.LookRotation(direction), 8f * Time.deltaTime);
-                transform.position += direction.normalized * speed * Time.deltaTime;
+                Vector3 direction = player.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > .1225f)
+                {
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                    transform.position = Vector3.MoveTowards(transform.position, player.position,
+                        speed * Time.deltaTime);
+                }
             }
 
             // Telegraph the strike so the player has a readable, fair dodge window.
