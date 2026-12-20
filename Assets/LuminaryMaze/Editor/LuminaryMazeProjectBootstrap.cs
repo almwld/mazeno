@@ -27,7 +27,8 @@ namespace LuminaryMaze.EditorTools
                 }
                 bool vegetationReady = Directory.Exists("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets");
                 bool openKitReady = Directory.Exists("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets");
-                if (!vegetationReady && !openKitReady) return;
+                if (!vegetationReady && !openKitReady)
+                    Debug.LogWarning("Luminary Maze source art is not initialized. Building the playable scene with built-in fallback geometry.");
                 ImportAndAssemble();
                 SessionState.SetBool("LuminaryMazeBootstrapDone", true);
             };
@@ -178,6 +179,8 @@ namespace LuminaryMaze.EditorTools
             visual.name = "FoliageVisual";
             visual.transform.SetParent(wrapper.transform, false);
             visual.transform.localScale = Vector3.one * 1.65f;
+            foreach (var visualCollider in visual.GetComponentsInChildren<Collider>(true))
+                Object.DestroyImmediate(visualCollider);
             var collider = wrapper.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, 1.35f, 0f);
             collider.size = new Vector3(4f, 2.7f, 1.45f);
@@ -239,6 +242,9 @@ namespace LuminaryMaze.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var groundMat = MakeMaterial("TwilightGround", new Color(.12f, .19f, .18f));
+            var fallbackFoliageMat = MakeMaterial("FallbackFoliage", new Color(.08f, .3f, .2f));
+            var fallbackTree = CreatePrimitivePrefab("FallbackTreeVisual", PrimitiveType.Capsule,
+                new Vector3(.8f, 1.2f, .8f), fallbackFoliageMat, "Assets/LuminaryMaze/Prefabs/Generated");
             var gemMat = MakeMaterial("AetherGem_Cyan", new Color(.05f, .9f, 1f), 2.5f);
             var portalMat = MakeMaterial("ExitPortal_Violet", new Color(.55f, .18f, 1f), 2f);
             var floor = CreatePrimitivePrefab("FloorTile", PrimitiveType.Cube, new Vector3(4f, .22f, 4f), groundMat, "Assets/LuminaryMaze/Prefabs/Generated");
@@ -267,11 +273,11 @@ namespace LuminaryMaze.EditorTools
             var tree = FindPrefab("stylized_bush_LOD");
             if (!tree) tree = FindPrefab("tree-pine-a");
             if (!tree) tree = FindPrefab("tree-broadleaf-a");
-            if (!tree) tree = floor;
+            if (!tree) tree = fallbackTree;
             var wall = BuildTreeWallPrefab(tree, "TreeWall_Bush");
             var treeSource = FindPrefab("stylized_tree_LOD");
             if (!treeSource) treeSource = FindPrefab("tree-pine-a");
-            if (!treeSource) treeSource = tree;
+            if (!treeSource) treeSource = fallbackTree ? fallbackTree : tree;
             var treeWall = BuildTreeWallPrefab(treeSource, "TreeWall_Tree");
             var hero = FindPrefab("Hero_Male");
             if (!hero) hero = FindPrefab("Barbarian");
