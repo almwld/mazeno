@@ -253,6 +253,7 @@ namespace LuminaryMaze.EditorTools
             animator.rightArm = rightArm;
             animator.leftLeg = leftLeg;
             animator.rightLeg = rightLeg;
+            animator.Initialize();
             return animator;
         }
 
