@@ -331,6 +331,23 @@ namespace LuminaryMaze.EditorTools
                 var text = obj.GetComponent<TextMeshProUGUI>(); text.text=value; text.fontSize=fontSize; text.color=Color.white; text.alignment=TextAlignmentOptions.Center;
                 return text;
             }
+            RectTransform AddPanel(string name, Vector2 anchor, Vector2 size)
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+                obj.transform.SetParent(canvasGo.transform, false);
+                var rect = obj.GetComponent<RectTransform>();
+                rect.anchorMin = rect.anchorMax = anchor;
+                rect.pivot = anchor;
+                rect.anchoredPosition = Vector2.zero;
+                rect.sizeDelta = size;
+                var image = obj.GetComponent<Image>();
+                image.color = new Color(.025f, .055f, .095f, .68f);
+                image.raycastTarget = false;
+                return rect;
+            }
+            hud.scorePanel = AddPanel("ScorePanel", new Vector2(.12f,.94f), new Vector2(250,62));
+            hud.timerPanel = AddPanel("TimerPanel", new Vector2(.5f,.94f), new Vector2(190,72));
+            hud.gemPanel = AddPanel("GemPanel", new Vector2(.78f,.94f), new Vector2(250,62));
             hud.timerText = AddText("Timer","60",new Vector2(.5f,.94f),new Vector2(220,90),52);
             hud.scoreText = AddText("Score","00000",new Vector2(.14f,.95f),new Vector2(220,70),30);
             hud.gemText = AddText("Gems","GEMS 00",new Vector2(.86f,.95f),new Vector2(240,70),28);
@@ -342,7 +359,7 @@ namespace LuminaryMaze.EditorTools
             hud.bestText = AddText("Best","BEST 0",new Vector2(.15f,.06f),new Vector2(220,60),22);
             hud.stateText = AddText("RunState","",new Vector2(.5f,.5f),new Vector2(760,220),38);
             hud.stateText.gameObject.SetActive(false);
-            AddText("TouchGuide","DRAG LEFT  •  TAP RIGHT TO JUMP  •  SWIPE RIGHT TO DODGE",new Vector2(.5f,.035f),new Vector2(760,48),17);
+            hud.touchGuide = AddText("TouchGuide","USE THE ON-SCREEN CONTROLS",new Vector2(.5f,.035f),new Vector2(760,48),17);
             AddText("PauseHint","Ⅱ",new Vector2(.92f,.12f),new Vector2(100,90),42);
             hud.guardian = chase; hud.player = player.transform;
 
@@ -361,8 +378,14 @@ namespace LuminaryMaze.EditorTools
             mapObject.transform.SetParent(canvasGo.transform,false);
             var mapRect = mapObject.GetComponent<RectTransform>();
             mapRect.anchorMin = new Vector2(.96f,.82f); mapRect.anchorMax = new Vector2(.96f,.82f);
-            mapRect.pivot = new Vector2(1f,1f); mapRect.anchoredPosition = new Vector2(-24f,-24f); mapRect.sizeDelta = new Vector2(220,220);
-            mapObject.GetComponent<RawImage>().texture = mapTexture;
+            mapRect.pivot = new Vector2(1f,1f); mapRect.anchoredPosition = new Vector2(-22f,-104f); mapRect.sizeDelta = new Vector2(170,170);
+            hud.minimapRect = mapRect;
+            var mapRawImage = mapObject.GetComponent<RawImage>();
+            mapRawImage.texture = mapTexture;
+            mapRawImage.raycastTarget = false;
+            var mapOutline = mapObject.AddComponent<Outline>();
+            mapOutline.effectColor = new Color(.35f,.82f,1f,.85f);
+            mapOutline.effectDistance = new Vector2(3f,-3f);
 
             var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.12f,.15f,.25f);
