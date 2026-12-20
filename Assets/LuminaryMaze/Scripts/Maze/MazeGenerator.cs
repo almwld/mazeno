@@ -17,11 +17,12 @@ namespace LuminaryMaze {
   readonly MaterialPropertyBlock tintBlock=new MaterialPropertyBlock();
   readonly List<Renderer> tintRenderers=new List<Renderer>(8);
   readonly List<Vector2Int> gemCandidates=new List<Vector2Int>(441);
+  Mesh grassMesh;
   public bool InBounds(Vector2Int p)=>p.x>=0&&p.y>=0&&p.x<width&&p.y<height;
   public bool CanMove(Vector2Int from,Vector2Int to){if(!InBounds(from)||!InBounds(to))return false;Vector2Int d=to-from;int i=d==Vector2Int.up?0:d==Vector2Int.right?1:d==Vector2Int.down?2:d==Vector2Int.left?3:-1;if(i<0)return false;return i==0?!cells[from.x,from.y].north:i==1?!cells[from.x,from.y].east:i==2?!cells[from.x,from.y].south:!cells[from.x,from.y].west;}
   public Vector3 CellWorld(Vector2Int p)=>transform.position+new Vector3((p.x+.5f)*cellSize,0,(p.y+.5f)*cellSize);
   void Start(){Generate();}
-  public void Generate(){if(width<3||height<3)throw new System.Exception("Maze must be at least 3x3");if(mazeRoot==null)mazeRoot=transform;foreach(Transform c in mazeRoot)Destroy(c.gameObject);if(Seed==0)Seed=Random.Range(1,int.MaxValue);Random.InitState(Seed);cells=new Cell[width,height];
+  public void Generate(){if(width<3||height<3)throw new System.Exception("Maze must be at least 3x3");if(mazeRoot==null)mazeRoot=transform;if(grassMesh)Destroy(grassMesh);grassMesh=null;foreach(Transform c in mazeRoot)Destroy(c.gameObject);if(Seed==0)Seed=Random.Range(1,int.MaxValue);Random.InitState(Seed);cells=new Cell[width,height];
    for(int x=0;x<width;x++)for(int y=0;y<height;y++)cells[x,y]=new Cell{north=true,east=true,south=true,west=true};
    var stack=new Stack<Vector2Int>();var options=new List<Vector2Int>(4);Vector2Int cur=StartCell;cells[cur.x,cur.y].visited=true;stack.Push(cur);
    while(stack.Count>0){cur=stack.Peek();options.Clear();foreach(var d in D){var n=cur+d;if(InBounds(n)&&!cells[n.x,n.y].visited)options.Add(n);}if(options.Count==0){stack.Pop();continue;}var next=options[Random.Range(0,options.Count)];Open(cur,next);cells[next.x,next.y].visited=true;stack.Push(next);}
@@ -70,6 +71,7 @@ namespace LuminaryMaze {
    }
    if(vertices.Count==0)return;
    var mesh=new Mesh{name="MazeGrassDetailMesh"};
+   grassMesh=mesh;
    mesh.SetVertices(vertices);
    mesh.SetTriangles(triangles,0);
    mesh.RecalculateNormals();
