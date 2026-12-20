@@ -1,11 +1,15 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 namespace LuminaryMaze
 {
     public sealed class HudPresenter : MonoBehaviour
     {
         public TMP_Text timerText, scoreText, gemText, stageText, chaseText, objectiveText, bestText, stateText, touchGuide;
+        public TMP_Text resultTitle, resultSummary;
+        public GameObject menuRoot, resultRoot;
+        public Button startButton, retryButton, menuButton;
         public GuardianChase guardian;
         public Transform player;
         public RectTransform minimapRect, scorePanel, timerPanel, gemPanel;
@@ -22,7 +26,11 @@ namespace LuminaryMaze
                 Refresh();
                 OnState(GameManager.Instance.State);
             }
+            if (startButton) startButton.onClick.AddListener(StartRun);
+            if (retryButton) retryButton.onClick.AddListener(RestartRun);
+            if (menuButton) menuButton.onClick.AddListener(ReturnToMenu);
             ApplyLayout();
+            if (GameManager.Instance != null) OnState(GameManager.Instance.State);
         }
 
         void Start()
@@ -33,9 +41,29 @@ namespace LuminaryMaze
 
         void OnDisable()
         {
-            if (GameManager.Instance == null) return;
-            GameManager.Instance.Changed -= Refresh;
-            GameManager.Instance.StateChanged -= OnState;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.Changed -= Refresh;
+                GameManager.Instance.StateChanged -= OnState;
+            }
+            if (startButton) startButton.onClick.RemoveListener(StartRun);
+            if (retryButton) retryButton.onClick.RemoveListener(RestartRun);
+            if (menuButton) menuButton.onClick.RemoveListener(ReturnToMenu);
+        }
+
+        void StartRun()
+        {
+            if (GameManager.Instance != null) GameManager.Instance.StartRun();
+        }
+
+        void RestartRun()
+        {
+            AutoStartRun.RestartCurrentRun();
+        }
+
+        void ReturnToMenu()
+        {
+            if (GameManager.Instance != null) GameManager.Instance.ReturnToMenu();
         }
 
         void Update()
@@ -148,23 +176,22 @@ namespace LuminaryMaze
         void OnState(RunState state)
         {
             Refresh();
-            if (!stateText) return;
-            stateText.gameObject.SetActive(state != RunState.Playing && state != RunState.Menu);
-            switch (state)
+            if (menuRoot) menuRoot.SetActive(state == RunState.Menu);
+            if (resultRoot) resultRoot.SetActive(state == RunState.Won || state == RunState.Lost);
+
+            if (resultTitle)
+                resultTitle.text = state == RunState.Won ? "MAZE CONQUERED" : "THE GUARDIAN FOUND YOU";
+            if (resultSummary && GameManager.Instance != null)
             {
-                case RunState.Paused:
-                    stateText.text = "PAUSED\nTAP Ⅱ TO RESUME";
-                    break;
-                case RunState.Won:
-                    stateText.text = "YOU ESCAPED!\nTAP ANYWHERE TO PLAY AGAIN";
-                    break;
-                case RunState.Lost:
-                    stateText.text = "THE GUARDIAN CAUGHT YOU\nTAP ANYWHERE TO RETRY";
-                    break;
-                default:
-                    stateText.text = string.Empty;
-                    break;
+                var game = GameManager.Instance;
+                resultSummary.text = state == RunState.Won
+                    ? "STAGE CLEARED  •  NEXT STAGE " + game.Stage + "\\nSCORE  " + game.Score + "     BEST  " + game.BestScore
+                    : "SCORE  " + game.Score + "     BEST  " + game.BestScore + "\\nRETRY TO TAKE ANOTHER PATH";
             }
+
+            if (!stateText) return;
+            stateText.gameObject.SetActive(state == RunState.Paused);
+            stateText.text = state == RunState.Paused ? "PAUSED\\nTAP Ⅱ TO RESUME" : string.Empty;
         }
     }
 }
