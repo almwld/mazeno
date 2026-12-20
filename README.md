@@ -27,6 +27,14 @@ A Unity URP mobile third-person maze adventure. The project assembles a playable
 
 See [the complete Unity setup guide](Documentation/UNITY_SETUP.md) for toolchain modules, asset import, scene wiring and Android packaging.
 
+## Visual identity
+
+The launcher identity uses a polished twilight portal, a fleeing adventurer and a charging stone guardian. The adaptive Android icon uses matching hero/guardian silhouettes. The landscape chase illustration adds a lush grass path, flowers, crystals and the glowing exit gate:
+
+![Luminary Maze guardian chase artwork](Assets/LuminaryMaze/Art/Brand/LuminaryMaze-ChaseScene.svg)
+
+Master icon: `Assets/LuminaryMaze/Art/Brand/LuminaryMaze-AppIcon.svg`.
+
 ## Controls
 
 - Mobile: drag on the left side to move; tap on the right to jump; swipe horizontally on the right to dodge; tap the lower-right pause glyph to pause/resume.
