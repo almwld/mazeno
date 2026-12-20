@@ -26,6 +26,7 @@ namespace LuminaryMaze
         Vector2Int lastKnownCell;
         bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
+        public bool IsChasing { get; private set; }
 
         void Start()
         {
@@ -52,6 +53,7 @@ namespace LuminaryMaze
             if (!player || !maze || GameManager.Instance == null ||
                 GameManager.Instance.State != RunState.Playing)
             {
+                IsChasing = false;
                 SetAlert(false);
                 return;
             }
@@ -72,6 +74,7 @@ namespace LuminaryMaze
             }
 
             bool chasing = detected || (hasLastKnownCell && pursuitMemory > 0f);
+            IsChasing = chasing;
             SetAlert(chasing);
             if (chasing)
             {
