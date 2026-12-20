@@ -207,7 +207,7 @@ namespace LuminaryMaze.EditorTools
 
             var enemy = monster ? (GameObject)PrefabUtility.InstantiatePrefab(monster) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
             enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(18f,.1f,18f);
-            var enemyCollider = enemy.GetComponent<Collider>(); if (enemyCollider) enemyCollider.enabled = false;
+            foreach (var col in enemy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
             var chase = enemy.GetComponent<GuardianChase>(); chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
 
