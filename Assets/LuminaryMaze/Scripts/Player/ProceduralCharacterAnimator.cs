@@ -24,6 +24,11 @@ namespace LuminaryMaze
 
         void Awake()
         {
+            Initialize();
+        }
+
+        public void Initialize()
+        {
             if (!root) root = transform;
             if (!runner) runner = GetComponentInParent<RunnerController>();
             if (!guardian) guardian = GetComponentInParent<GuardianChase>();
