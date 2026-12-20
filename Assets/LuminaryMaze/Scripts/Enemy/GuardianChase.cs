@@ -20,6 +20,9 @@ namespace LuminaryMaze
         float warningBaseVolume;
         float hornBaseIntensity;
         float pursuitMemory;
+        float investigationTimer;
+        Vector2Int searchTarget;
+        bool hasSearchTarget;
         float attackWindup;
         float attackCooldown;
         Transform visualRoot;
@@ -34,6 +37,7 @@ namespace LuminaryMaze
         static readonly Vector2Int[] CardinalDirections =
             { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
         public bool IsChasing { get; private set; }
+        public bool IsSearching { get; private set; }
         public bool IsAttacking { get; private set; }
         public float AttackProgress => IsAttacking ? 1f - Mathf.Clamp01(attackWindup / .62f) : 0f;
 
@@ -63,6 +67,7 @@ namespace LuminaryMaze
                 GameManager.Instance.State != RunState.Playing)
             {
                 IsChasing = false;
+                IsSearching = false;
                 IsAttacking = false;
                 attackWindup = 0f;
                 SetAlert(false);
@@ -79,20 +84,27 @@ namespace LuminaryMaze
                 lastKnownCell = WorldCell(player.position);
                 hasLastKnownCell = true;
                 pursuitMemory = pursuitMemorySeconds;
+                investigationTimer = 3.2f;
+                hasSearchTarget = false;
             }
             else
             {
                 pursuitMemory = Mathf.Max(0f, pursuitMemory - Time.deltaTime);
+                if (pursuitMemory <= 0f) investigationTimer = Mathf.Max(0f, investigationTimer - Time.deltaTime);
             }
 
-            bool chasing = detected || (hasLastKnownCell && pursuitMemory > 0f);
+            bool searching = !detected && hasLastKnownCell && pursuitMemory <= 0f && investigationTimer > 0f;
+            if (searching && (!hasSearchTarget || (path.Count == 0 && WorldCell(transform.position) == searchTarget)))
+                hasSearchTarget = ChooseSearchTarget();
+            bool chasing = detected || (hasLastKnownCell && (pursuitMemory > 0f || searching));
             IsChasing = chasing;
+            IsSearching = searching;
             SetAlert(chasing);
             if (chasing)
             {
                 float threat = detected
                     ? 1f - Mathf.Clamp01(distance / Mathf.Max(.1f, detectRange))
-                    : .18f + .22f * (pursuitMemory / Mathf.Max(.1f, pursuitMemorySeconds));
+                    : searching ? .12f : .18f + .22f * (pursuitMemory / Mathf.Max(.1f, pursuitMemorySeconds));
                 if (warning)
                 {
                     warning.volume = warningBaseVolume * Mathf.Lerp(.55f, 1.6f, threat);
@@ -109,7 +121,8 @@ namespace LuminaryMaze
             repath -= Time.deltaTime;
             if (repath <= 0f)
             {
-                BuildPath(WorldCell(transform.position), detected ? WorldCell(player.position) : lastKnownCell);
+                Vector2Int goal = detected ? WorldCell(player.position) : pursuitMemory > 0f ? lastKnownCell : searchTarget;
+                BuildPath(WorldCell(transform.position), goal);
                 repath = repathSeconds;
             }
 
@@ -190,6 +203,22 @@ namespace LuminaryMaze
             return new Vector2Int(
                 Mathf.Clamp(Mathf.FloorToInt((position.x - maze.transform.position.x) / maze.cellSize), 0, maze.width - 1),
                 Mathf.Clamp(Mathf.FloorToInt((position.z - maze.transform.position.z) / maze.cellSize), 0, maze.height - 1));
+        }
+
+        bool ChooseSearchTarget()
+        {
+            Vector2Int origin = WorldCell(transform.position);
+            int offset = Random.Range(0, CardinalDirections.Length);
+            for (int i = 0; i < CardinalDirections.Length; i++)
+            {
+                Vector2Int candidate = origin + CardinalDirections[(offset + i) % CardinalDirections.Length];
+                if (maze.InBounds(candidate) && maze.CanMove(origin, candidate))
+                {
+                    searchTarget = candidate;
+                    return true;
+                }
+            }
+            return false;
         }
 
         void BuildPath(Vector2Int start, Vector2Int goal)
