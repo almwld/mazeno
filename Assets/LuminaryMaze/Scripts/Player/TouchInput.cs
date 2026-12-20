@@ -13,6 +13,8 @@ namespace LuminaryMaze
         bool dodge;
         int moveFinger = -1;
         Vector2 moveOrigin;
+        int actionFinger = -1;
+        Vector2 actionOrigin;
 
         void Awake() { Instance = this; }
 
@@ -70,16 +72,28 @@ namespace LuminaryMaze
                     bool pauseArea = touch.position.x > Screen.width * .82f && touch.position.y < Screen.height * .2f;
                     if (touch.phase == TouchPhase.Began && pauseArea)
                     {
+                        actionFinger = -1;
                         if (GameManager.Instance != null)
                         {
                             if (GameManager.Instance.State == RunState.Playing) GameManager.Instance.Pause();
                             else if (GameManager.Instance.State == RunState.Paused) GameManager.Instance.Resume();
                         }
                     }
-                    else if (touch.phase == TouchPhase.Ended && !pauseArea)
+                    else if (touch.phase == TouchPhase.Began)
                     {
-                        if (Mathf.Abs(touch.deltaPosition.x) > 75f) dodge = true;
+                        actionFinger = touch.fingerId;
+                        actionOrigin = touch.position;
+                    }
+                    else if (touch.fingerId == actionFinger && touch.phase == TouchPhase.Ended)
+                    {
+                        float swipe = touch.position.x - actionOrigin.x;
+                        if (Mathf.Abs(swipe) > 75f) dodge = true;
                         else jump = true;
+                        actionFinger = -1;
+                    }
+                    else if (touch.fingerId == actionFinger && touch.phase == TouchPhase.Canceled)
+                    {
+                        actionFinger = -1;
                     }
                 }
             }
@@ -89,6 +103,7 @@ namespace LuminaryMaze
         {
             Move = Vector2.zero;
             moveFinger = -1;
+            actionFinger = -1;
         }
 
         void OnDestroy()
