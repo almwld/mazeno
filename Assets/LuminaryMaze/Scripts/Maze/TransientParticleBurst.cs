@@ -9,6 +9,7 @@ namespace LuminaryMaze
         const int MaxPoolSize = 12;
         static readonly ParticleSystem.Burst[] SingleBurst = { new ParticleSystem.Burst(0f, 1) };
         ParticleSystem particles;
+        bool isPooled;
 
         void Awake()
         {
@@ -24,6 +25,8 @@ namespace LuminaryMaze
             if (!system) system = Create();
             if (!system) return;
             system.gameObject.SetActive(true);
+            var pooledBurst = system.GetComponent<TransientParticleBurst>();
+            if (pooledBurst) pooledBurst.isPooled = false;
             system.transform.position = position;
             system.transform.rotation = Quaternion.identity;
             system.Clear(true);
@@ -68,14 +71,15 @@ namespace LuminaryMaze
 
         void OnParticleSystemStopped()
         {
+            if (isPooled) return;
             if (!particles) particles = GetComponent<ParticleSystem>();
             if (!particles) return;
-            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (Pool.Count >= MaxPoolSize)
             {
                 Destroy(gameObject);
                 return;
             }
+            isPooled = true;
             gameObject.SetActive(false);
             Pool.Enqueue(particles);
         }
