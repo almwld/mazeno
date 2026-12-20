@@ -16,6 +16,8 @@ namespace LuminaryMaze
 
         float repath;
         RunnerController runner;
+        float warningBaseVolume;
+        float hornBaseIntensity;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
 
         void Start()
@@ -30,6 +32,8 @@ namespace LuminaryMaze
         void Awake()
         {
             if (player) runner = player.GetComponent<RunnerController>();
+            if (warning) warningBaseVolume = warning.volume;
+            if (hornGlow) hornBaseIntensity = hornGlow.intensity;
         }
 
         void Update()
@@ -45,6 +49,16 @@ namespace LuminaryMaze
             float distance = Vector3.Distance(transform.position, player.position);
             bool chasing = distance <= detectRange;
             SetAlert(chasing);
+            if (chasing)
+            {
+                float threat = 1f - Mathf.Clamp01(distance / Mathf.Max(.1f, detectRange));
+                if (warning)
+                {
+                    warning.volume = warningBaseVolume * Mathf.Lerp(.55f, 1.6f, threat);
+                    warning.pitch = Mathf.Lerp(.9f, 1.25f, threat);
+                }
+                if (hornGlow) hornGlow.intensity = hornBaseIntensity * Mathf.Lerp(.7f, 1.6f, threat);
+            }
             if (!chasing)
             {
                 path.Clear();
@@ -80,8 +94,17 @@ namespace LuminaryMaze
 
         void SetAlert(bool active)
         {
-            if (hornGlow) hornGlow.enabled = active;
+            if (hornGlow)
+            {
+                hornGlow.enabled = active;
+                if (!active) hornGlow.intensity = hornBaseIntensity;
+            }
             if (!warning) return;
+            if (!active)
+            {
+                warning.volume = warningBaseVolume;
+                warning.pitch = 1f;
+            }
             if (active && !warning.isPlaying) warning.Play();
             else if (!active && warning.isPlaying) warning.Stop();
         }
