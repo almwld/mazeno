@@ -20,6 +20,11 @@ namespace LuminaryMaze.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (SessionState.GetBool("LuminaryMazeBootstrapDone", false)) return;
+                if (File.Exists(ScenePath))
+                {
+                    SessionState.SetBool("LuminaryMazeBootstrapDone", true);
+                    return;
+                }
                 bool vegetationReady = Directory.Exists("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets");
                 bool openKitReady = Directory.Exists("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets");
                 if (!vegetationReady && !openKitReady) return;
@@ -127,7 +132,8 @@ namespace LuminaryMaze.EditorTools
             }
             var path = "Assets/LuminaryMaze/Materials/" + name + ".mat";
             Directory.CreateDirectory("Assets/LuminaryMaze/Materials");
-            AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath(path));
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(material, path);
             return material;
         }
 
@@ -150,7 +156,8 @@ namespace LuminaryMaze.EditorTools
                 if (sphere) sphere.isTrigger = true;
                 go.AddComponent<GemPickup>();
             }
-            var path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + name + ".prefab");
+            var path = folder + "/" + name + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null) AssetDatabase.DeleteAsset(path);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
@@ -306,7 +313,9 @@ namespace LuminaryMaze.EditorTools
             var mapFollow = mapGo.AddComponent<MinimapFollow>(); mapFollow.maze = maze;
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
             var mapTexture = new RenderTexture(512,512,16,RenderTextureFormat.ARGB32) { name = "LuminaryMinimap" };
-            AssetDatabase.CreateAsset(mapTexture, AssetDatabase.GenerateUniqueAssetPath("Assets/LuminaryMaze/Settings/LuminaryMinimap.renderTexture"));
+            const string mapTexturePath = "Assets/LuminaryMaze/Settings/LuminaryMinimap.renderTexture";
+            if (AssetDatabase.LoadAssetAtPath<RenderTexture>(mapTexturePath) != null) AssetDatabase.DeleteAsset(mapTexturePath);
+            AssetDatabase.CreateAsset(mapTexture, mapTexturePath);
             mapCamera.targetTexture = mapTexture;
             var mapObject = new GameObject("Minimap", typeof(RectTransform), typeof(RawImage));
             mapObject.transform.SetParent(canvasGo.transform,false);
@@ -322,7 +331,9 @@ namespace LuminaryMaze.EditorTools
             var volume = volumeGo.AddComponent<Volume>(); volume.isGlobal = true;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
-            AssetDatabase.CreateAsset(profile, AssetDatabase.GenerateUniqueAssetPath("Assets/LuminaryMaze/Settings/TwilightVolumeProfile.asset"));
+            const string profilePath = "Assets/LuminaryMaze/Settings/TwilightVolumeProfile.asset";
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath) != null) AssetDatabase.DeleteAsset(profilePath);
+            AssetDatabase.CreateAsset(profile, profilePath);
             var bloom = profile.Add<Bloom>(true); bloom.intensity.overrideState = true; bloom.intensity.value = 1.15f;
             bloom.threshold.overrideState = true; bloom.threshold.value = 1.1f;
             var color = profile.Add<ColorAdjustments>(true); color.postExposure.overrideState = true; color.postExposure.value = -.15f;
