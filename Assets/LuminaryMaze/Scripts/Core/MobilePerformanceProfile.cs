@@ -10,6 +10,8 @@ namespace LuminaryMaze
 
         void Awake()
         {
+            if (!Application.isMobilePlatform) return;
+
             Application.targetFrameRate = targetFrameRate;
             QualitySettings.vSyncCount = 0;
             QualitySettings.antiAliasing = 2;
