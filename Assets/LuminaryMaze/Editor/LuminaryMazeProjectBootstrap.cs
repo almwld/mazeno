@@ -346,6 +346,7 @@ namespace LuminaryMaze.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var groundMat = MakeMaterial("TwilightGround", new Color(.12f, .19f, .18f));
+            var grassMat = MakeMaterial("MazeGrass", new Color(.16f, .42f, .19f), .04f);
             var fallbackFoliageMat = MakeMaterial("FallbackFoliage", new Color(.08f, .3f, .2f));
             var fallbackTree = CreatePrimitivePrefab("FallbackTreeVisual", PrimitiveType.Capsule,
                 new Vector3(.8f, 1.2f, .8f), fallbackFoliageMat, "Assets/LuminaryMaze/Prefabs/Generated");
@@ -396,6 +397,7 @@ namespace LuminaryMaze.EditorTools
             var maze = root.AddComponent<MazeGenerator>();
             maze.width = 21; maze.height = 21; maze.cellSize = 4f; maze.gemCount = 18; maze.mazeRoot = root.transform;
             maze.floorPrefab = floor; maze.wallPrefab = wall; maze.treeWallPrefab = wall;
+            maze.grassMaterial = grassMat; maze.grassTuftsPerCell = 2; maze.grassBladeHeight = .38f;
             maze.wallVariants = new[] { wall, treeWall }; maze.gemPrefab = gem;
             maze.exitPrefab = gatePrefab; maze.startMarkerPrefab = startPrefab;
 
