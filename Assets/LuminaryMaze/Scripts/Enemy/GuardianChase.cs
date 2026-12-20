@@ -20,6 +20,9 @@ namespace LuminaryMaze
         float warningBaseVolume;
         float hornBaseIntensity;
         float pursuitMemory;
+        Transform visualRoot;
+        Vector3 visualBaseScale;
+        float visualPhase;
         Vector2Int lastKnownCell;
         bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
@@ -38,6 +41,10 @@ namespace LuminaryMaze
             if (player) runner = player.GetComponent<RunnerController>();
             if (warning) warningBaseVolume = warning.volume;
             if (hornGlow) hornBaseIntensity = hornGlow.intensity;
+            var renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var item in renderers)
+                if (item && item.transform != transform) { visualRoot = item.transform; break; }
+            if (visualRoot) visualBaseScale = visualRoot.localScale;
         }
 
         void Update()
@@ -50,6 +57,7 @@ namespace LuminaryMaze
             }
 
             if (runner == null) runner = player.GetComponent<RunnerController>();
+            AnimatePresence();
             float distance = Vector3.Distance(transform.position, player.position);
             bool detected = distance <= detectRange;
             if (detected)
@@ -108,6 +116,17 @@ namespace LuminaryMaze
             // A well-timed lateral dodge grants a brief escape window through the guardian.
             if (detected && distance < catchDistance && (runner == null || !runner.IsDodging))
                 GameManager.Instance.End(false);
+        }
+
+        void AnimatePresence()
+        {
+            if (!visualRoot) return;
+            visualPhase += Time.deltaTime * (path.Count > 0 ? 5.5f : 2.2f);
+            float pulse = 1f + Mathf.Sin(visualPhase) * .035f;
+            float stride = path.Count > 0 ? Mathf.Abs(Mathf.Sin(visualPhase * 1.7f)) * .045f : 0f;
+            visualRoot.localScale = Vector3.Lerp(visualRoot.localScale,
+                new Vector3(visualBaseScale.x * pulse, visualBaseScale.y * (pulse + stride), visualBaseScale.z * pulse),
+                Time.deltaTime * 7f);
         }
 
         void SetAlert(bool active)
