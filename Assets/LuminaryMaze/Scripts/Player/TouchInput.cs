@@ -21,7 +21,7 @@ namespace LuminaryMaze
         Vector2 actionOrigin;
         RectTransform joystickKnob;
         Transform controlsRoot;
-        CanvasGroup controlsCanvasGroup;
+        CanvasGroup controlsCanvasGroup;\n        bool subscribed;
         const float JoystickVisualRadius = 54f;
 
         void Awake()
@@ -32,11 +32,20 @@ namespace LuminaryMaze
 
         void OnEnable()
         {
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.StateChanged += OnGameStateChanged;
-                OnGameStateChanged(GameManager.Instance.State);
-            }
+            SubscribeGameManager();
+        }
+
+        void Start()
+        {
+            SubscribeGameManager();
+        }
+
+        void SubscribeGameManager()
+        {
+            if (subscribed || GameManager.Instance == null) return;
+            GameManager.Instance.StateChanged += OnGameStateChanged;
+            subscribed = true;
+            OnGameStateChanged(GameManager.Instance.State);
         }
 
         void OnGameStateChanged(RunState state)
@@ -244,8 +253,11 @@ namespace LuminaryMaze
 
         void OnDisable()
         {
-            if (GameManager.Instance != null)
+            if (subscribed && GameManager.Instance != null)
+            {
                 GameManager.Instance.StateChanged -= OnGameStateChanged;
+                subscribed = false;
+            }
             Move = Vector2.zero;
             moveFinger = -1;
             actionFinger = -1;
