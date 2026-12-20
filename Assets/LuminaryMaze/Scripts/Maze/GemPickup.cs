@@ -9,6 +9,7 @@ namespace LuminaryMaze
         public float bob = .2f;
         public float pulseAmount = .08f;
         public float pulseSpeed = 3f;
+        public AudioClip pickupSound;
 
         Vector3 origin;
         Vector3 baseScale;
@@ -38,6 +39,7 @@ namespace LuminaryMaze
 
             collected = true;
             game.AddGem(points);
+            if (pickupSound) AudioSource.PlayClipAtPoint(pickupSound, transform.position, .65f);
             Destroy(gameObject);
         }
     }
