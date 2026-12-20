@@ -32,10 +32,8 @@ namespace LuminaryMaze.EditorTools
                 "Assets/LuminaryMaze/Art/Imported/StylizedVegetation");
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/Art/Forest",
                 "Assets/LuminaryMaze/Art/Imported/OpenKit/Forest");
-            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/OpenKit3D/Prefabs/Monsters",
-                "Assets/LuminaryMaze/Art/Imported/OpenKit/Monsters");
-            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/OpenKit3D/Models/Monsters",
-                "Assets/LuminaryMaze/Art/Imported/OpenKit/MonsterModels");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/OpenKit3D",
+                "Assets/LuminaryMaze/Art/Imported/OpenKit");
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/HeroRig",
                 "Assets/LuminaryMaze/Art/Imported/HeroRig");
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/LICENSE",
@@ -78,6 +76,8 @@ namespace LuminaryMaze.EditorTools
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) shader = Shader.Find("Standard");
+            if (GraphicsSettings.currentRenderPipeline == null)
+                shader = Shader.Find("Standard");
             var material = new Material(shader) { name = name, color = color };
             if (emission > 0f)
             {
@@ -98,9 +98,31 @@ namespace LuminaryMaze.EditorTools
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
             if (renderer && material) renderer.sharedMaterial = material;
+            if (name == "AetherGem")
+            {
+                var sphere = go.GetComponent<SphereCollider>();
+                if (sphere) sphere.isTrigger = true;
+                go.AddComponent<GemPickup>();
+            }
             var path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + name + ".prefab");
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static GameObject BuildTreeWallPrefab(GameObject source)
+        {
+            var wrapper = new GameObject("TreeWall_Module");
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            visual.name = "FoliageVisual";
+            visual.transform.SetParent(wrapper.transform, false);
+            visual.transform.localScale = Vector3.one * 1.65f;
+            var collider = wrapper.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 1.15f, 0f);
+            collider.size = new Vector3(2.8f, 2.3f, 2.8f);
+            var path = "Assets/LuminaryMaze/Prefabs/Generated/TreeWall_Module.prefab";
+            var prefab = PrefabUtility.SaveAsPrefabAsset(wrapper, path);
+            Object.DestroyImmediate(wrapper);
             return prefab;
         }
 
@@ -115,11 +137,6 @@ namespace LuminaryMaze.EditorTools
             var portalMat = MakeMaterial("ExitPortal_Violet", new Color(.55f, .18f, 1f), 2f);
             var floor = CreatePrimitivePrefab("FloorTile", PrimitiveType.Cube, new Vector3(4f, .22f, 4f), groundMat, "Assets/LuminaryMaze/Prefabs/Generated");
             var gem = CreatePrimitivePrefab("AetherGem", PrimitiveType.Sphere, new Vector3(.42f, .62f, .42f), gemMat, "Assets/LuminaryMaze/Prefabs/Generated");
-            var gemCollider = gem.GetComponent<SphereCollider>();
-            gemCollider.isTrigger = true;
-            var gemPickup = gem.AddComponent<GemPickup>();
-            PrefabUtility.SavePrefabAsset(gem);
-
             var gate = new GameObject("ExitGate");
             var left = GameObject.CreatePrimitive(PrimitiveType.Cube); left.name = "LeftPillar"; left.transform.SetParent(gate.transform); left.transform.localPosition = new Vector3(-.85f, 1.25f, 0); left.transform.localScale = new Vector3(.35f, 2.5f, .45f); left.GetComponent<Renderer>().sharedMaterial = portalMat;
             var right = GameObject.CreatePrimitive(PrimitiveType.Cube); right.name = "RightPillar"; right.transform.SetParent(gate.transform); right.transform.localPosition = new Vector3(.85f, 1.25f, 0); right.transform.localScale = new Vector3(.35f, 2.5f, .45f); right.GetComponent<Renderer>().sharedMaterial = portalMat;
@@ -139,6 +156,7 @@ namespace LuminaryMaze.EditorTools
             if (!tree) tree = FindPrefab("tree-pine-a");
             if (!tree) tree = FindPrefab("tree-broadleaf-a");
             if (!tree) tree = floor;
+            var wall = BuildTreeWallPrefab(tree);
             var hero = FindPrefab("Hero_Male");
             if (!hero) hero = FindPrefab("Barbarian");
             var monster = FindPrefab("monster-golem-stone");
@@ -147,12 +165,12 @@ namespace LuminaryMaze.EditorTools
             var root = new GameObject("MazeRoot");
             var maze = root.AddComponent<MazeGenerator>();
             maze.width = 21; maze.height = 21; maze.cellSize = 4f; maze.gemCount = 18; maze.mazeRoot = root.transform;
-            maze.floorPrefab = floor; maze.wallPrefab = floor; maze.treeWallPrefab = tree; maze.gemPrefab = gem;
+            maze.floorPrefab = floor; maze.wallPrefab = wall; maze.treeWallPrefab = wall; maze.gemPrefab = gem;
             maze.exitPrefab = gatePrefab; maze.startMarkerPrefab = startPrefab;
 
             var player = hero ? (GameObject)PrefabUtility.InstantiatePrefab(hero) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Runner"; player.transform.position = new Vector3(2f, .25f, 2f); player.transform.localScale = Vector3.one;
-            var playerCollider = player.GetComponent<Collider>(); if (playerCollider) Object.DestroyImmediate(playerCollider);
+            foreach (var col in player.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             var cc = player.GetComponent<CharacterController>(); if (!cc) cc = player.AddComponent<CharacterController>();
             cc.height = 1.8f; cc.radius = .38f; cc.center = new Vector3(0,.9f,0);
             if (!player.GetComponent<RunnerController>()) player.AddComponent<RunnerController>();
