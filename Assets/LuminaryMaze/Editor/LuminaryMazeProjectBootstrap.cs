@@ -305,6 +305,8 @@ namespace LuminaryMaze.EditorTools
             hud.scoreText = AddText("Score","00000",new Vector2(.14f,.95f),new Vector2(220,70),30);
             hud.gemText = AddText("Gems","GEMS 00",new Vector2(.86f,.95f),new Vector2(240,70),28);
             hud.stageText = AddText("Stage","STAGE 1",new Vector2(.5f,.87f),new Vector2(260,60),22);
+            hud.objectiveText = AddText("Objective","COLLECT EVERY GEM TO UNLOCK THE PORTAL",new Vector2(.5f,.69f),new Vector2(760,54),20);
+            hud.objectiveText.color = new Color(.55f,.9f,1f);
             hud.chaseText = AddText("ChaseWarning","THE GUARDIAN IS NEAR",new Vector2(.5f,.78f),new Vector2(600,70),30);
             hud.chaseText.color = new Color(1f,.25f,.2f);
             hud.bestText = AddText("Best","BEST 0",new Vector2(.15f,.06f),new Vector2(220,60),22);
