@@ -4,24 +4,28 @@ A Unity URP mobile third-person maze adventure. The project assembles a playable
 
 ## Open the project
 
-1. Clone the repository with its art sources:
+1. Install **Unity 6.7 LTS (6000.6.12f1)** using Unity Hub. Include Android Build Support, Android SDK & NDK Tools, and OpenJDK if you intend to build for Android.
+2. Clone the repository with its pinned art sources:
 
    ```bash
    git clone --recurse-submodules https://github.com/almwld/mazeno.git
    cd mazeno
    ```
 
-   If the repository is already cloned, initialize the sources:
+   If the repository is already cloned:
 
    ```bash
+   git submodule sync --recursive
    git submodule update --init --recursive
    ```
 
-2. Open this repository folder in **Unity 2022.3.62f1**.
-3. Allow Package Manager to resolve URP and TextMeshPro.
-4. The editor bootstrap imports the selected vegetation, forest, hero and monster assets, creates URP settings, generates prefabs, and assembles `Assets/LuminaryMaze/Scenes/Main.unity`.
-5. If automatic assembly did not run, use **Luminary Maze → Import art and assemble playable scene**.
-6. Press Play. The run starts automatically.
+3. Open this repository root in Unity Hub. The project manifest resolves Universal Render Pipeline 17.6.0 and TextMeshPro.
+4. Allow Package Manager, asset import and shader compilation to finish.
+5. The editor bootstrap imports selected art sources, creates URP settings and generated prefabs, and assembles `Assets/LuminaryMaze/Scenes/Main.unity`.
+6. If automatic assembly did not run, use **Luminary Maze → Import art and assemble playable scene**.
+7. Open the generated Main scene and press Play.
+
+See [the complete Unity setup guide](Documentation/UNITY_SETUP.md) for toolchain modules, asset import, scene wiring and Android packaging.
 
 ## Controls
 
@@ -41,10 +45,10 @@ A Unity URP mobile third-person maze adventure. The project assembles a playable
 
 Pinned source repositories live under `ThirdParty/SourceRepositories`. Selected assets are copied into `Assets/LuminaryMaze/Art/Imported` by the Unity Editor bootstrap. Upstream license files are retained with imported content. See [Third-party source catalog](Documentation/ASSET_SOURCES.md).
 
-The project uses the OpenKit3D HeroRig and monster prefabs where available, plus the Stylized Vegetation bush/tree LOD prefabs. If a source repository is not initialized, initialize submodules and rerun the menu command.
+The project uses OpenKit3D HeroRig and monster prefabs where available, plus Stylized Vegetation bush/tree LOD prefabs. If a source repository is not initialized, run `git submodule sync --recursive` and `git submodule update --init --recursive`, then rerun the menu command.
 
 ## Android build
 
-In Unity: select Android, use ARM64, IL2CPP, and Landscape orientation. The generated Main scene is added to Build Settings automatically. Set the application identifier and signing configuration before publishing.
+The project is configured for Android ARM64, IL2CPP and Landscape orientation. The generated Main scene is added to Build Settings automatically. Set the application signing configuration before publishing.
 
-The repository contains Unity source and an editor scene assembler, not a prebuilt APK. The scene and asset import are materialized by Unity Editor; Android output must be produced from a licensed Unity installation.
+The repository contains Unity source and an editor scene assembler, not a prebuilt APK. Scene and asset import are materialized by Unity Editor; Android output must be produced from an installed Unity 6.7 LTS environment.
