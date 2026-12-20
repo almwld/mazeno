@@ -20,6 +20,8 @@ namespace LuminaryMaze
         float warningBaseVolume;
         float hornBaseIntensity;
         float pursuitMemory;
+        float attackWindup;
+        float attackCooldown;
         Transform visualRoot;
         Vector3 visualBaseScale;
         float visualPhase;
@@ -27,6 +29,8 @@ namespace LuminaryMaze
         bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
         public bool IsChasing { get; private set; }
+        public bool IsAttacking { get; private set; }
+        public float AttackProgress => IsAttacking ? 1f - Mathf.Clamp01(attackWindup / .62f) : 0f;
 
         void Start()
         {
@@ -54,12 +58,15 @@ namespace LuminaryMaze
                 GameManager.Instance.State != RunState.Playing)
             {
                 IsChasing = false;
+                IsAttacking = false;
+                attackWindup = 0f;
                 SetAlert(false);
                 return;
             }
 
             if (runner == null) runner = player.GetComponent<RunnerController>();
             AnimatePresence();
+            attackCooldown = Mathf.Max(0f, attackCooldown - Time.deltaTime);
             float distance = Vector3.Distance(transform.position, player.position);
             bool detected = distance <= detectRange;
             if (detected)
@@ -116,9 +123,31 @@ namespace LuminaryMaze
                 transform.position += direction.normalized * speed * Time.deltaTime;
             }
 
-            // A well-timed lateral dodge grants a brief escape window through the guardian.
-            if (detected && distance < catchDistance && (runner == null || !runner.IsDodging))
-                GameManager.Instance.End(false);
+            // Telegraph the strike so the player has a readable, fair dodge window.
+            bool inStrikeRange = detected && distance < catchDistance;
+            if (!inStrikeRange)
+            {
+                attackWindup = 0f;
+                IsAttacking = false;
+            }
+            else if (runner != null && runner.IsDodging)
+            {
+                attackWindup = 0f;
+                IsAttacking = false;
+                attackCooldown = Mathf.Max(attackCooldown, .35f);
+            }
+            else if (attackCooldown <= 0f)
+            {
+                if (!IsAttacking) attackWindup = .62f;
+                IsAttacking = true;
+                attackWindup = Mathf.Max(0f, attackWindup - Time.deltaTime);
+                if (attackWindup <= 0f)
+                {
+                    IsAttacking = false;
+                    attackCooldown = 1.15f;
+                    GameManager.Instance.End(false);
+                }
+            }
         }
 
         void AnimatePresence()
