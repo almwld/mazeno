@@ -225,7 +225,8 @@ namespace LuminaryMaze.EditorTools
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
-            var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f;
+            var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f; camera.allowHDR = true;
+            var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>(); cameraData.renderPostProcessing = true;
             cameraGo.AddComponent<AudioListener>();
             var follow = cameraGo.AddComponent<FollowCamera>(); follow.target = player.transform; follow.obstructionMask = LayerMask.GetMask("Default");
 
@@ -254,9 +255,36 @@ namespace LuminaryMaze.EditorTools
             AddText("PauseHint","Ⅱ",new Vector2(.92f,.12f),new Vector2(100,90),42);
             hud.guardian = chase; hud.player = player.transform;
 
+            var mapGo = new GameObject("Minimap Camera");
+            var mapCamera = mapGo.AddComponent<Camera>();
+            mapCamera.orthographic = true; mapCamera.orthographicSize = 14f; mapCamera.clearFlags = CameraClearFlags.SolidColor;
+            mapCamera.backgroundColor = new Color(.035f,.045f,.08f); mapCamera.cullingMask = LayerMask.GetMask("Default");
+            var mapFollow = mapGo.AddComponent<MinimapFollow>(); mapFollow.target = player.transform;
+            Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
+            var mapTexture = new RenderTexture(512,512,16,RenderTextureFormat.ARGB32) { name = "LuminaryMinimap" };
+            AssetDatabase.CreateAsset(mapTexture, AssetDatabase.GenerateUniqueAssetPath("Assets/LuminaryMaze/Settings/LuminaryMinimap.renderTexture"));
+            mapCamera.targetTexture = mapTexture;
+            var mapObject = new GameObject("Minimap", typeof(RectTransform), typeof(RawImage));
+            mapObject.transform.SetParent(canvasGo.transform,false);
+            var mapRect = mapObject.GetComponent<RectTransform>();
+            mapRect.anchorMin = new Vector2(.83f,.66f); mapRect.anchorMax = new Vector2(.98f,.83f);
+            mapRect.pivot = new Vector2(1f,1f); mapRect.anchoredPosition = Vector2.zero; mapRect.sizeDelta = new Vector2(220,220);
+            mapObject.GetComponent<RawImage>().texture = mapTexture;
+
             var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.12f,.15f,.25f);
             RenderSettings.fog=true; RenderSettings.fogColor=new Color(.08f,.1f,.2f); RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=.012f;
+            var volumeGo = new GameObject("Twilight Bloom Volume");
+            var volume = volumeGo.AddComponent<Volume>(); volume.isGlobal = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
+            AssetDatabase.CreateAsset(profile, AssetDatabase.GenerateUniqueAssetPath("Assets/LuminaryMaze/Settings/TwilightVolumeProfile.asset"));
+            var bloom = profile.Add<Bloom>(true); bloom.intensity.overrideState = true; bloom.intensity.value = 1.15f;
+            bloom.threshold.overrideState = true; bloom.threshold.value = 1.1f;
+            var color = profile.Add<ColorAdjustments>(true); color.postExposure.overrideState = true; color.postExposure.value = -.15f;
+            color.contrast.overrideState = true; color.contrast.value = 12f;
+            var vignette = profile.Add<Vignette>(true); vignette.intensity.overrideState = true; vignette.intensity.value = .18f;
+            volume.sharedProfile = profile;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath,true) };
