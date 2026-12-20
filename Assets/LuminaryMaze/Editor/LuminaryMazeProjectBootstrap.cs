@@ -360,7 +360,6 @@ namespace LuminaryMaze.EditorTools
             hud.stateText = AddText("RunState","",new Vector2(.5f,.5f),new Vector2(760,220),38);
             hud.stateText.gameObject.SetActive(false);
             hud.touchGuide = AddText("TouchGuide","USE THE ON-SCREEN CONTROLS",new Vector2(.5f,.035f),new Vector2(760,48),17);
-            AddText("PauseHint","Ⅱ",new Vector2(.92f,.12f),new Vector2(100,90),42);
             hud.guardian = chase; hud.player = player.transform;
 
             var mapGo = new GameObject("Minimap Camera");
