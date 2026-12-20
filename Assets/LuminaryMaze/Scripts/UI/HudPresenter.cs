@@ -5,7 +5,7 @@ namespace LuminaryMaze
 {
     public sealed class HudPresenter : MonoBehaviour
     {
-        public TMP_Text timerText, scoreText, gemText, stageText, chaseText, bestText, stateText;
+        public TMP_Text timerText, scoreText, gemText, stageText, chaseText, objectiveText, bestText, stateText;
         public GuardianChase guardian;
         public Transform player;
 
@@ -47,6 +47,13 @@ namespace LuminaryMaze
                 : "GEMS " + game.Gems.ToString("00");
             if (stageText) stageText.text = "STAGE " + game.Stage;
             if (bestText) bestText.text = "BEST " + game.BestScore;
+            if (objectiveText)
+            {
+                objectiveText.text = game.ExitUnlocked
+                    ? "PORTAL OPEN  •  REACH THE EXIT"
+                    : "COLLECT EVERY GEM TO UNLOCK THE PORTAL";
+                objectiveText.gameObject.SetActive(game.State == RunState.Playing);
+            }
         }
 
         void OnState(RunState state)
