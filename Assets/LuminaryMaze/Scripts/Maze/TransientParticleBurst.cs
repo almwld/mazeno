@@ -18,7 +18,9 @@ namespace LuminaryMaze
             float duration, Vector2 lifetime, Vector2 speed, Vector2 size,
             float gravity, ParticleSystemShapeType shapeType, float radius, Vector3 shapeRotation)
         {
-            ParticleSystem system = Pool.Count > 0 ? Pool.Dequeue() : Create();
+            ParticleSystem system = null;
+            while (Pool.Count > 0 && !system) system = Pool.Dequeue();
+            if (!system) system = Create();
             if (!system) return;
             system.gameObject.SetActive(true);
             system.transform.position = position;
