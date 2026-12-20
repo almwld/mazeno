@@ -28,6 +28,9 @@ namespace LuminaryMaze
         Vector2Int lastKnownCell;
         bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
+        readonly Queue<Vector2Int> searchQueue = new Queue<Vector2Int>();
+        readonly Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int>(256);
+        readonly List<Vector2Int> reversePath = new List<Vector2Int>(128);
         static readonly Vector2Int[] CardinalDirections =
             { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
         public bool IsChasing { get; private set; }
@@ -192,13 +195,14 @@ namespace LuminaryMaze
         void BuildPath(Vector2Int start, Vector2Int goal)
         {
             path.Clear();
-            var queue = new Queue<Vector2Int>();
-            var cameFrom = new Dictionary<Vector2Int, Vector2Int>();
-            queue.Enqueue(start);
+            searchQueue.Clear();
+            cameFrom.Clear();
+            reversePath.Clear();
+            searchQueue.Enqueue(start);
             cameFrom[start] = start;
-            while (queue.Count > 0)
+            while (searchQueue.Count > 0)
             {
-                var cell = queue.Dequeue();
+                var cell = searchQueue.Dequeue();
                 if (cell == goal) break;
                 foreach (var direction in CardinalDirections)
                 {
@@ -206,20 +210,18 @@ namespace LuminaryMaze
                     if (maze.CanMove(cell, next) && !cameFrom.ContainsKey(next))
                     {
                         cameFrom[next] = cell;
-                        queue.Enqueue(next);
+                        searchQueue.Enqueue(next);
                     }
                 }
             }
             if (!cameFrom.ContainsKey(goal)) return;
-            var reverse = new List<Vector2Int>();
             var current = goal;
             while (current != start)
             {
-                reverse.Add(current);
+                reversePath.Add(current);
                 current = cameFrom[current];
             }
-            reverse.Reverse();
-            foreach (var cell in reverse) path.Enqueue(cell);
+            for (int i = reversePath.Count - 1; i >= 0; i--) path.Enqueue(reversePath[i]);
         }
     }
 }
