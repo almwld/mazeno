@@ -161,6 +161,27 @@ namespace LuminaryMaze.EditorTools
             return prefab;
         }
 
+        static AudioClip CreateWarningClip()
+        {
+            const int rate = 22050;
+            const int count = 11025;
+            var clip = AudioClip.Create("GuardianWarningPulse", count, 1, rate, false);
+            var samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float pulse = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / .08f)) *
+                    Mathf.Sin(2f * Mathf.PI * 740f * t);
+                samples[i] = pulse * .22f;
+            }
+            clip.SetData(samples, 0);
+            var path = "Assets/LuminaryMaze/Settings/GuardianWarningPulse.asset";
+            if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) != null)
+                AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
         static void AssembleScene()
         {
             Directory.CreateDirectory("Assets/LuminaryMaze/Scenes");
@@ -217,6 +238,11 @@ namespace LuminaryMaze.EditorTools
             foreach (var col in enemy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
             var chase = enemy.GetComponent<GuardianChase>(); chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
+            var horn = new GameObject("GuardianHornGlow"); horn.transform.SetParent(enemy.transform,false); horn.transform.localPosition = new Vector3(0f,2.1f,0f);
+            var hornLight = horn.AddComponent<Light>(); hornLight.type = LightType.Point; hornLight.color = new Color(1f,.12f,.28f); hornLight.range = 4f; hornLight.intensity = 3f; hornLight.enabled = false;
+            chase.hornGlow = hornLight;
+            var warningAudio = enemy.AddComponent<AudioSource>(); warningAudio.clip = CreateWarningClip(); warningAudio.loop = true; warningAudio.volume = .28f; warningAudio.spatialBlend = 1f; warningAudio.minDistance = 2f; warningAudio.maxDistance = 16f;
+            chase.warning = warningAudio;
 
             var systems = new GameObject("GameSystems");
             systems.AddComponent<GameManager>();
