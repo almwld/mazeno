@@ -32,6 +32,7 @@ namespace LuminaryMaze
                 return;
             }
 
+            if (runner == null) runner = player.GetComponent<RunnerController>();
             float distance = Vector3.Distance(transform.position, player.position);
             bool chasing = distance <= detectRange;
             SetAlert(chasing);
