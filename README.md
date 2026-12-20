@@ -34,7 +34,8 @@ A Unity URP mobile third-person maze adventure. The project assembles a playable
 - 18 cyan collectible gems, a lantern-lit start and a glowing exit gate.
 - A guardian follows traversable maze cells when the runner enters its five-unit detection radius.
 - 60-second round, score, stage, best score, pause/resume and local persistence.
-- Twilight ambient lighting, fog, foliage wall modules and a third-person collision-aware camera.
+- Twilight ambient lighting, fog, Bloom, vignette, mixed foliage wall modules and a third-person collision-aware camera.
+- Full-maze top-down minimap, guardian horn glow and spatial warning pulse.
 
 ## Art sources and licenses
 
