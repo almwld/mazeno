@@ -1,4 +1,39 @@
+[submodule "ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D"]
+	path = ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D
+	url = https://github.com/GrokCodeReliant/OpenKit3D.git
+[submodule "ThirdParty/SourceRepositories/Hakkology__Unity-Procedural-Maze-Generation"]
+	path = ThirdParty/SourceRepositories/Hakkology__Unity-Procedural-Maze-Generation
+	url = https://github.com/Hakkology/Unity-Procedural-Maze-Generation.git
+[submodule "ThirdParty/SourceRepositories/Kartoshka__ProceduralMazeGenerator"]
+	path = ThirdParty/SourceRepositories/Kartoshka__ProceduralMazeGenerator
+	url = https://github.com/Kartoshka/ProceduralMazeGenerator.git
+[submodule "ThirdParty/SourceRepositories/KayKit-Game-Assets__KayKit-Character-Pack-Adventures-1.0"]
+	path = ThirdParty/SourceRepositories/KayKit-Game-Assets__KayKit-Character-Pack-Adventures-1.0
+	url = https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0.git
+[submodule "ThirdParty/SourceRepositories/KayKit-Game-Assets__KayKit-Character-Pack-Skeletons-1.0"]
+	path = ThirdParty/SourceRepositories/KayKit-Game-Assets__KayKit-Character-Pack-Skeletons-1.0
+	url = https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0.git
+[submodule "ThirdParty/SourceRepositories/Math-Man__MazeGenerator"]
+	path = ThirdParty/SourceRepositories/Math-Man__MazeGenerator
+	url = https://github.com/Math-Man/MazeGenerator.git
+[submodule "ThirdParty/SourceRepositories/Parrot222__EndlessMeadow"]
+	path = ThirdParty/SourceRepositories/Parrot222__EndlessMeadow
+	url = https://github.com/Parrot222/EndlessMeadow.git
+[submodule "ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation"]
+	path = ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation
+	url = https://github.com/ProblematicToucan/stylized-vegetation.git
 [submodule "ThirdParty/SourceRepositories/Vuena__free-low-poly-characters-cc0"]
 	path = ThirdParty/SourceRepositories/Vuena__free-low-poly-characters-cc0
 	url = https://github.com/Vuena/free-low-poly-characters-cc0.git
-	branch = main
+[submodule "ThirdParty/SourceRepositories/dbrizov__Unity-CharacterController"]
+	path = ThirdParty/SourceRepositories/dbrizov__Unity-CharacterController
+	url = https://github.com/dbrizov/Unity-CharacterController.git
+[submodule "ThirdParty/SourceRepositories/marwaha-raghav__Forest-Environment"]
+	path = ThirdParty/SourceRepositories/marwaha-raghav__Forest-Environment
+	url = https://github.com/marwaha-raghav/Forest-Environment.git
+[submodule "ThirdParty/SourceRepositories/mozankatip__StylizedTrees"]
+	path = ThirdParty/SourceRepositories/mozankatip__StylizedTrees
+	url = https://github.com/mozankatip/StylizedTrees.git
+[submodule "ThirdParty/SourceRepositories/orifmilod__maze-generator"]
+	path = ThirdParty/SourceRepositories/orifmilod__maze-generator
+	url = https://github.com/orifmilod/maze-generator.git
