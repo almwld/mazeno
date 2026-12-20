@@ -15,6 +15,8 @@ namespace LuminaryMaze
         public RectTransform minimapRect, scorePanel, timerPanel, gemPanel;
 
         bool subscribed;
+        CanvasGroup menuCanvasGroup, resultCanvasGroup;
+        float menuTargetAlpha, resultTargetAlpha;
         int layoutWidth;
         int layoutHeight;
 
@@ -76,6 +78,9 @@ namespace LuminaryMaze
         {
             if (Screen.width != layoutWidth || Screen.height != layoutHeight)
                 ApplyLayout();
+
+            AnimateOverlay(menuRoot, menuCanvasGroup, menuTargetAlpha);
+            AnimateOverlay(resultRoot, resultCanvasGroup, resultTargetAlpha);
 
             if (chaseText && guardian && player)
             {
@@ -144,6 +149,33 @@ namespace LuminaryMaze
             text.outlineColor = new Color(.015f, .025f, .06f, .95f);
         }
 
+        static void PrepareOverlay(GameObject root, ref CanvasGroup group)
+        {
+            if (!root || group) return;
+            group = root.GetComponent<CanvasGroup>();
+            if (!group) group = root.AddComponent<CanvasGroup>();
+            group.alpha = 0f;
+            var rect = root.GetComponent<RectTransform>();
+            if (rect) rect.localScale = Vector3.one * .965f;
+        }
+
+        static void AnimateOverlay(GameObject root, CanvasGroup group, float targetAlpha)
+        {
+            if (!root || !group) return;
+            float nextAlpha = Mathf.MoveTowards(group.alpha, targetAlpha, Time.unscaledDeltaTime * 3.8f);
+            group.alpha = nextAlpha;
+            var rect = root.GetComponent<RectTransform>();
+            if (rect)
+            {
+                float scale = Mathf.Lerp(.965f, 1f, Mathf.SmoothStep(0f, 1f, nextAlpha));
+                rect.localScale = Vector3.one * scale;
+            }
+            if (targetAlpha <= 0f && nextAlpha <= .001f)
+                root.SetActive(false);
+            else if (targetAlpha > 0f && !root.activeSelf)
+                root.SetActive(true);
+        }
+
         void Refresh()
         {
             var game = GameManager.Instance;
@@ -183,8 +215,24 @@ namespace LuminaryMaze
         void OnState(RunState state)
         {
             Refresh();
-            if (menuRoot) menuRoot.SetActive(state == RunState.Menu);
-            if (resultRoot) resultRoot.SetActive(state == RunState.Won || state == RunState.Lost);
+            bool showMenu = state == RunState.Menu;
+            bool showResults = state == RunState.Won || state == RunState.Lost;
+            PrepareOverlay(menuRoot, ref menuCanvasGroup);
+            PrepareOverlay(resultRoot, ref resultCanvasGroup);
+            if (menuRoot) menuRoot.SetActive(showMenu || menuCanvasGroup.alpha > .01f);
+            if (resultRoot) resultRoot.SetActive(showResults || resultCanvasGroup.alpha > .01f);
+            menuTargetAlpha = showMenu ? 1f : 0f;
+            resultTargetAlpha = showResults ? 1f : 0f;
+            if (menuCanvasGroup)
+            {
+                menuCanvasGroup.interactable = showMenu;
+                menuCanvasGroup.blocksRaycasts = showMenu;
+            }
+            if (resultCanvasGroup)
+            {
+                resultCanvasGroup.interactable = showResults;
+                resultCanvasGroup.blocksRaycasts = showResults;
+            }
 
             if (resultTitle)
             {
