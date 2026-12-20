@@ -211,15 +211,13 @@ namespace LuminaryMaze
             Vector2Int current = WorldCell(player.position);
             if (runner == null || runner.MotionAmount < .18f) return current;
 
-            Vector3 heading = runner.IsDodging ? player.forward : player.forward;
-            float lookAhead = maze.cellSize * interceptLookAheadCells *
-                (runner.IsDodging ? 1.25f : Mathf.Clamp01(runner.MotionAmount));
-            Vector2Int predicted = WorldCell(player.position + heading * lookAhead);
-            if (predicted == current || !maze.InBounds(predicted)) return current;
-
-            Vector2Int delta = predicted - current;
-            if (Mathf.Abs(delta.x) + Mathf.Abs(delta.y) != 1) return current;
-            return maze.CanMove(current, predicted) ? predicted : current;
+            Vector3 heading = player.forward;
+            Vector2Int step = Mathf.Abs(heading.x) >= Mathf.Abs(heading.z)
+                ? (heading.x >= 0f ? Vector2Int.right : Vector2Int.left)
+                : (heading.z >= 0f ? Vector2Int.up : Vector2Int.down);
+            Vector2Int predicted = current + step;
+            if (!maze.InBounds(predicted) || !maze.CanMove(current, predicted)) return current;
+            return predicted;
         }
 
         bool ChooseSearchTarget()
