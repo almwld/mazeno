@@ -299,9 +299,9 @@ namespace LuminaryMaze.EditorTools
 
             var mapGo = new GameObject("Minimap Camera");
             var mapCamera = mapGo.AddComponent<Camera>();
-            mapCamera.orthographic = true; mapCamera.orthographicSize = 14f; mapCamera.clearFlags = CameraClearFlags.SolidColor;
+            mapCamera.orthographic = true; mapCamera.orthographicSize = 46f; mapCamera.clearFlags = CameraClearFlags.SolidColor;
             mapCamera.backgroundColor = new Color(.035f,.045f,.08f); mapCamera.cullingMask = LayerMask.GetMask("Default");
-            var mapFollow = mapGo.AddComponent<MinimapFollow>(); mapFollow.target = player.transform;
+            var mapFollow = mapGo.AddComponent<MinimapFollow>(); mapFollow.maze = maze;
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
             var mapTexture = new RenderTexture(512,512,16,RenderTextureFormat.ARGB32) { name = "LuminaryMinimap" };
             AssetDatabase.CreateAsset(mapTexture, AssetDatabase.GenerateUniqueAssetPath("Assets/LuminaryMaze/Settings/LuminaryMinimap.renderTexture"));
