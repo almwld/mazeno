@@ -91,7 +91,7 @@ namespace LuminaryMaze
             }
 
             // Follow corridor cell centers, then close the final distance inside the player's cell.
-            Vector3 waypoint = path.Count > 0 ? maze.CellWorld(path.Peek()) : player.position;
+            Vector3 waypoint = path.Count > 0 ? maze.CellWorld(path.Peek()) : (detected ? player.position : transform.position);
             Vector3 direction = waypoint - transform.position;
             direction.y = 0f;
             if (direction.magnitude < .35f && path.Count > 0)
