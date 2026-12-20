@@ -1,0 +1,86 @@
+name: Luminary Maze Android APK
+
+on:
+  push:
+    branches:
+      - feat/luminary-maze-unity-core
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luminary-maze-android-build
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build ARM64 and ARMv7 APKs
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Validate Unity license secret
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [[ -z "${UNITY_LICENSE}" ]]; then
+            {
+              echo "## Android build blocked"
+              echo ""
+              echo "The repository secret UNITY_LICENSE is missing."
+              echo "Add a valid Unity license file as the UNITY_LICENSE Actions secret, then rerun this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Missing UNITY_LICENSE secret. No Unity license is bundled with this repository."
+            exit 1
+          fi
+
+      - name: Build split APKs with Unity 6.7 LTS
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: .
+          unityVersion: 6000.6.12f1
+          targetPlatform: Android
+          buildMethod: LuminaryMaze.EditorTools.BuildSplitApks.BuildForCI
+          buildsPath: Builds/Android
+          versioning: None
+
+      - name: Verify split APK outputs
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARM64="Builds/Android/LuminaryMaze-arm64-v8a.apk"
+          ARMV7="Builds/Android/LuminaryMaze-armeabi-v7a.apk"
+          test -s "$ARM64"
+          test -s "$ARMV7"
+          {
+            echo "## Luminary Maze Android build"
+            echo ""
+            echo "| ABI | APK | Size |"
+            echo "|---|---|---:|"
+            printf '| arm64-v8a | %s | %.1f MB |\n' "$ARM64" "$(($(stat -c%s "$ARM64")) / 1048576)"
+            printf '| armeabi-v7a | %s | %.1f MB |\n' "$ARMV7" "$(($(stat -c%s "$ARMV7")) / 1048576)"
+            echo ""
+            echo "Both split APK files were generated and verified."
+          } >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$ARM64" "$ARMV7" | tee Builds/Android/SHA256SUMS.txt
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuminaryMaze-Android-Split-APKs
+          path: |
+            Builds/Android/LuminaryMaze-arm64-v8a.apk
+            Builds/Android/LuminaryMaze-armeabi-v7a.apk
+            Builds/Android/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
