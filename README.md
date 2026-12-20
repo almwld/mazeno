@@ -1,15 +1,49 @@
 # Luminary Maze: Journey through the Twilight Gardens
 
-Unity URP Mobile starter implementation for a 21×21 twilight maze, third-person runner controls, collectible cyan gems, guardian pursuit and optional Flutter embedding.
+A Unity URP mobile third-person maze adventure. The project assembles a playable 21×21 twilight garden maze from pinned third-party art sources, with a runner, cyan gems, a pursuing guardian, touch controls and a 60-second run.
 
-## Repository state
-This repository previously contained only a minimal README. The `feat/luminary-maze-unity-core` branch adds the gameplay code foundation and setup notes. It is **not yet a fully art-authored Unity project**: meshes, textures, audio, scenes, prefabs and platform builds must be authored/imported in the Unity Editor.
+## Open the project
 
-## Requirements
-- Unity 2022.3 LTS or newer (URP package matching the Editor version)
-- TextMeshPro Essentials imported
-- Active Input Handling: Both (legacy input is used by this starter)
-- Optional: `flutter_unity_widget` in a Flutter host project
+1. Clone the repository with its art sources:
 
-## Quick setup
-See [Unity setup and integration](Documentation/UNITY_SETUP.md). Attach the scripts to scene objects and assign prefab/material references in the Inspector.
+   ```bash
+   git clone --recurse-submodules https://github.com/almwld/mazeno.git
+   cd mazeno
+   ```
+
+   If the repository is already cloned, initialize the sources:
+
+   ```bash
+   git submodule update --init --recursive
+   ```
+
+2. Open this repository folder in **Unity 2022.3.62f1**.
+3. Allow Package Manager to resolve URP and TextMeshPro.
+4. The editor bootstrap imports the selected vegetation, forest, hero and monster assets, creates URP settings, generates prefabs, and assembles `Assets/LuminaryMaze/Scenes/Main.unity`.
+5. If automatic assembly did not run, use **Luminary Maze → Import art and assemble playable scene**.
+6. Press Play. The run starts automatically.
+
+## Controls
+
+- Mobile: drag on the left side to move; tap on the right to jump; swipe horizontally on the right to dodge; tap the lower-right pause glyph to pause/resume.
+- Keyboard: WASD / arrow keys to move, Space to jump, Shift to dodge, Escape to pause/resume, R to restart after winning or losing.
+
+## Game loop
+
+- 21×21 procedural maze using Recursive Backtracker.
+- 18 cyan collectible gems, a lantern-lit start and a glowing exit gate.
+- A guardian follows traversable maze cells when the runner enters its five-unit detection radius.
+- 60-second round, score, stage, best score, pause/resume and local persistence.
+- Twilight ambient lighting, fog, foliage wall modules and a third-person collision-aware camera.
+
+## Art sources and licenses
+
+Pinned source repositories live under `ThirdParty/SourceRepositories`. Selected assets are copied into `Assets/LuminaryMaze/Art/Imported` by the Unity Editor bootstrap. Upstream license files are retained with imported content. See [Third-party source catalog](Documentation/ASSET_SOURCES.md).
+
+The project uses the OpenKit3D HeroRig and monster prefabs where available, plus the Stylized Vegetation bush/tree LOD prefabs. If a source repository is not initialized, initialize submodules and rerun the menu command.
+
+## Android build
+
+In Unity: select Android, use ARM64, IL2CPP, and Landscape orientation. The generated Main scene is added to Build Settings automatically. Set the application identifier and signing configuration before publishing.
+
+The repository contains Unity source and an editor scene assembler, not a prebuilt APK. The scene and asset import are materialized by Unity Editor; Android output must be produced from a licensed Unity installation.
