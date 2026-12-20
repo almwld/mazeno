@@ -16,8 +16,14 @@ namespace LuminaryMaze
         [Range(.05f,.3f)] public float jumpBufferDuration = .14f;
         [Range(.05f,.25f)] public float coyoteTime = .12f;
         public Transform lantern;
+        public Transform visualRoot;
+        [Range(0f, .2f)] public float runBob = .055f;
+        [Range(0f, 15f)] public float runLean = 7f;
 
         CharacterController cc;
+        Vector3 visualBasePosition;
+        Quaternion visualBaseRotation;
+        float motionPhase;
         Vector3 vertical;
         Vector3 dodgeDirection;
         bool jumpQueued;
@@ -30,7 +36,21 @@ namespace LuminaryMaze
 
         public bool IsDodging => dodgeTimer > 0f;
 
-        void Awake() { cc = GetComponent<CharacterController>(); }
+        void Awake()
+        {
+            cc = GetComponent<CharacterController>();
+            if (!visualRoot)
+            {
+                var renderers = GetComponentsInChildren<Renderer>(true);
+                foreach (var item in renderers)
+                    if (item && item.transform != transform) { visualRoot = item.transform; break; }
+            }
+            if (visualRoot)
+            {
+                visualBasePosition = visualRoot.localPosition;
+                visualBaseRotation = visualRoot.localRotation;
+            }
+        }
 
         void Update()
         {
@@ -98,6 +118,20 @@ namespace LuminaryMaze
                 dodgeTimer = Mathf.Max(0f, dodgeTimer - Time.deltaTime);
             }
             cc.Move((horizontal + vertical) * Time.deltaTime);
+            UpdateVisualMotion(smoothedMove.magnitude, cc.isGrounded && !IsDodging);
+        }
+
+        void UpdateVisualMotion(float movement, bool grounded)
+        {
+            if (!visualRoot) return;
+            float speedFactor = Mathf.Clamp01(movement + (IsDodging ? .8f : 0f));
+            motionPhase += Time.deltaTime * Mathf.Lerp(3f, 13f, speedFactor);
+            float bob = grounded ? Mathf.Abs(Mathf.Sin(motionPhase)) * runBob * speedFactor : 0f;
+            float lean = -smoothedMove.x * runLean - (IsDodging ? 12f : 0f);
+            Vector3 targetPosition = visualBasePosition + Vector3.up * bob;
+            Quaternion targetRotation = visualBaseRotation * Quaternion.Euler(0f, 0f, lean);
+            visualRoot.localPosition = Vector3.Lerp(visualRoot.localPosition, targetPosition, Time.deltaTime * 12f);
+            visualRoot.localRotation = Quaternion.Slerp(visualRoot.localRotation, targetRotation, Time.deltaTime * 10f);
         }
 
         public void QueueJump() { jumpQueued = true; }
