@@ -58,6 +58,14 @@ namespace LuminaryMaze
             if (State == RunState.Paused) SetState(RunState.Playing);
         }
 
+        public void ReturnToMenu()
+        {
+            Score = 0;
+            Gems = 0;
+            TimeLeft = RoundDuration;
+            SetState(RunState.Menu);
+        }
+
         public void SetGemTarget(int target)
         {
             GemTarget = Mathf.Max(0, target);
