@@ -6,6 +6,7 @@ namespace LuminaryMaze {
   [Header("Grid")] public int width=21,height=21; public float cellSize=4f;
   [Header("Scene prefabs")] public GameObject floorPrefab,wallPrefab,treeWallPrefab,gemPrefab,exitPrefab,startMarkerPrefab;
   public Transform mazeRoot; public int gemCount=18; public int Seed;
+  public GameObject[] wallVariants;
   Cell[,] cells; public Vector2Int StartCell=>new Vector2Int(0,0); public Vector2Int ExitCell=>new Vector2Int(width-1,height-1);
   public bool Ready {get;private set;}
   static readonly Vector2Int[] D={Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};
@@ -21,7 +22,11 @@ namespace LuminaryMaze {
   }
   void Open(Vector2Int a,Vector2Int b){var c=cells[a.x,a.y];var n=cells[b.x,b.y];if(b==a+Vector2Int.up){c.north=false;n.south=false;}else if(b==a+Vector2Int.right){c.east=false;n.west=false;}else if(b==a+Vector2Int.down){c.south=false;n.north=false;}else{c.west=false;n.east=false;}cells[a.x,a.y]=c;cells[b.x,b.y]=n;}
   void BuildGeometry(){for(int x=0;x<width;x++)for(int y=0;y<height;y++){Vector3 p=CellWorld(new Vector2Int(x,y));if(floorPrefab)Instantiate(floorPrefab,p,Quaternion.identity,mazeRoot);var c=cells[x,y];if(c.north)Wall(p+new Vector3(0,0,cellSize/2),Quaternion.identity);if(c.east)Wall(p+new Vector3(cellSize/2,0,0),Quaternion.Euler(0,90,0));if(x==0&&c.west)Wall(p+new Vector3(-cellSize/2,0,0),Quaternion.Euler(0,90,0));if(y==0&&c.south)Wall(p+new Vector3(0,0,-cellSize/2),Quaternion.identity);}}
-  void Wall(Vector3 p,Quaternion r){var prefab=treeWallPrefab?treeWallPrefab:wallPrefab;if(prefab)Instantiate(prefab,p,r,mazeRoot);}
+  void Wall(Vector3 p,Quaternion r){
+   GameObject prefab=treeWallPrefab?treeWallPrefab:wallPrefab;
+   if(wallVariants!=null&&wallVariants.Length>0)prefab=wallVariants[Random.Range(0,wallVariants.Length)];
+   if(prefab)Instantiate(prefab,p,r,mazeRoot);
+  }
   void PlaceGems(){if(!gemPrefab)return;var candidates=new List<Vector2Int>();for(int x=0;x<width;x++)for(int y=0;y<height;y++){var p=new Vector2Int(x,y);if(p!=StartCell&&p!=ExitCell)candidates.Add(p);}for(int i=0;i<Mathf.Min(gemCount,candidates.Count);i++){int k=Random.Range(i,candidates.Count);var t=candidates[i];candidates[i]=candidates[k];candidates[k]=t;Instantiate(gemPrefab,CellWorld(candidates[i])+Vector3.up*.8f,Quaternion.identity,mazeRoot);}}
  }
 }
