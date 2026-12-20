@@ -1,9 +1,82 @@
 using UnityEngine;
-namespace LuminaryMaze {
- public sealed class TouchInput:MonoBehaviour {
-  public static TouchInput Instance{get;private set;} public Vector2 Move{get;private set;} public float deadZone=.12f;bool jump;
-  void Awake(){Instance=this;} public bool ConsumeJump(){bool j=jump;jump=false;return j;}
-  void Update(){Move=Vector2.zero;if(Input.touchCount==0)return;for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began&&t.position.x>Screen.width*.55f){jump=true;continue;}if(t.position.x<Screen.width*.55f){Move=new Vector2(Mathf.Clamp(t.deltaPosition.x/45f,-1,1),Mathf.Clamp(t.deltaPosition.y/45f,-1,1));if(Move.magnitude<deadZone)Move=Vector2.zero;}}}
-  void OnDestroy(){if(Instance==this)Instance=null;}
- }
+
+namespace LuminaryMaze
+{
+    public sealed class TouchInput : MonoBehaviour
+    {
+        public static TouchInput Instance { get; private set; }
+        public Vector2 Move { get; private set; }
+        public float deadZone = .12f;
+        public float joystickRadius = 100f;
+        bool jump;
+        bool dodge;
+        int moveFinger = -1;
+        Vector2 moveOrigin;
+
+        void Awake() { Instance = this; }
+
+        public bool ConsumeJump()
+        {
+            bool value = jump;
+            jump = false;
+            return value;
+        }
+
+        public bool ConsumeDodge()
+        {
+            bool value = dodge;
+            dodge = false;
+            return value;
+        }
+
+        void Update()
+        {
+            if (Input.touchCount == 0)
+            {
+                moveFinger = -1;
+                Move = Vector2.zero;
+                return;
+            }
+
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                if (touch.position.x < Screen.width * .52f)
+                {
+                    if (touch.phase == TouchPhase.Began)
+                    {
+                        moveFinger = touch.fingerId;
+                        moveOrigin = touch.position;
+                    }
+                    if (touch.fingerId == moveFinger)
+                    {
+                        Vector2 delta = (touch.position - moveOrigin) / Mathf.Max(1f, joystickRadius);
+                        Move = Vector2.ClampMagnitude(delta, 1f);
+                        if (Move.magnitude < deadZone) Move = Vector2.zero;
+                        if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                        {
+                            moveFinger = -1;
+                            Move = Vector2.zero;
+                        }
+                    }
+                }
+                else if (touch.phase == TouchPhase.Ended)
+                {
+                    if (Mathf.Abs(touch.deltaPosition.x) > 75f) dodge = true;
+                    else jump = true;
+                }
+            }
+        }
+
+        void OnDisable()
+        {
+            Move = Vector2.zero;
+            moveFinger = -1;
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+    }
 }
