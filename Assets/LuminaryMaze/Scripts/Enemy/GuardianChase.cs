@@ -42,18 +42,19 @@ namespace LuminaryMaze
                 repath = repathSeconds;
             }
 
-            if (path.Count > 0)
+            // Follow corridor cell centers, then close the final distance inside the player's cell.
+            Vector3 waypoint = path.Count > 0 ? maze.CellWorld(path.Peek()) : player.position;
+            Vector3 direction = waypoint - transform.position;
+            direction.y = 0f;
+            if (direction.magnitude < .35f && path.Count > 0)
             {
-                Vector3 waypoint = maze.CellWorld(path.Peek());
-                Vector3 direction = waypoint - transform.position;
-                direction.y = 0f;
-                if (direction.magnitude < .35f) path.Dequeue();
-                else
-                {
-                    transform.rotation = Quaternion.Slerp(transform.rotation,
-                        Quaternion.LookRotation(direction), 8f * Time.deltaTime);
-                    transform.position += direction.normalized * speed * Time.deltaTime;
-                }
+                path.Dequeue();
+            }
+            else if (direction.sqrMagnitude > .001f)
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation,
+                    Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                transform.position += direction.normalized * speed * Time.deltaTime;
             }
 
             if (distance < catchDistance) GameManager.Instance.End(false);
