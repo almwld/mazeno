@@ -11,6 +11,7 @@ namespace LuminaryMaze
         public float speed = 3.4f;
         public float repathSeconds = .35f;
         public float catchDistance = 1.15f;
+        [Min(0f)] public float pursuitMemorySeconds = 2.8f;
         public Light hornGlow;
         public AudioSource warning;
 
@@ -18,6 +19,9 @@ namespace LuminaryMaze
         RunnerController runner;
         float warningBaseVolume;
         float hornBaseIntensity;
+        float pursuitMemory;
+        Vector2Int lastKnownCell;
+        bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
 
         void Start()
@@ -47,11 +51,25 @@ namespace LuminaryMaze
 
             if (runner == null) runner = player.GetComponent<RunnerController>();
             float distance = Vector3.Distance(transform.position, player.position);
-            bool chasing = distance <= detectRange;
+            bool detected = distance <= detectRange;
+            if (detected)
+            {
+                lastKnownCell = WorldCell(player.position);
+                hasLastKnownCell = true;
+                pursuitMemory = pursuitMemorySeconds;
+            }
+            else
+            {
+                pursuitMemory = Mathf.Max(0f, pursuitMemory - Time.deltaTime);
+            }
+
+            bool chasing = detected || (hasLastKnownCell && pursuitMemory > 0f);
             SetAlert(chasing);
             if (chasing)
             {
-                float threat = 1f - Mathf.Clamp01(distance / Mathf.Max(.1f, detectRange));
+                float threat = detected
+                    ? 1f - Mathf.Clamp01(distance / Mathf.Max(.1f, detectRange))
+                    : .18f + .22f * (pursuitMemory / Mathf.Max(.1f, pursuitMemorySeconds));
                 if (warning)
                 {
                     warning.volume = warningBaseVolume * Mathf.Lerp(.55f, 1.6f, threat);
@@ -68,7 +86,7 @@ namespace LuminaryMaze
             repath -= Time.deltaTime;
             if (repath <= 0f)
             {
-                BuildPath(WorldCell(transform.position), WorldCell(player.position));
+                BuildPath(WorldCell(transform.position), detected ? WorldCell(player.position) : lastKnownCell);
                 repath = repathSeconds;
             }
 
@@ -88,7 +106,7 @@ namespace LuminaryMaze
             }
 
             // A well-timed lateral dodge grants a brief escape window through the guardian.
-            if (distance < catchDistance && (runner == null || !runner.IsDodging))
+            if (detected && distance < catchDistance && (runner == null || !runner.IsDodging))
                 GameManager.Instance.End(false);
         }
 
