@@ -25,6 +25,13 @@ namespace LuminaryMaze
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        public static void ReturnToTitle()
+        {
+            StartImmediatelyOnLoad = false;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
         void Update()
         {
             if (GameManager.Instance == null) return;
