@@ -430,7 +430,7 @@ namespace LuminaryMaze.EditorTools
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
-            var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f; camera.allowHDR = true;
+            var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f; camera.allowHDR = false;
             var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>(); cameraData.renderPostProcessing = true;
             cameraGo.AddComponent<AudioListener>();
             var follow = cameraGo.AddComponent<FollowCamera>(); follow.target = player.transform; follow.guardian = chase; follow.obstructionMask = LayerMask.GetMask("Default");
@@ -584,7 +584,7 @@ namespace LuminaryMaze.EditorTools
             mapCamera.backgroundColor = new Color(.035f,.045f,.08f); mapCamera.cullingMask = LayerMask.GetMask("Default");
             var mapFollow = mapGo.AddComponent<MinimapFollow>(); mapFollow.maze = maze;
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
-            var mapTexture = new RenderTexture(512,512,16,RenderTextureFormat.ARGB32) { name = "LuminaryMinimap" };
+            var mapTexture = new RenderTexture(384,384,16,RenderTextureFormat.ARGB32) { name = "LuminaryMinimap" };
             const string mapTexturePath = "Assets/LuminaryMaze/Settings/LuminaryMinimap.renderTexture";
             if (AssetDatabase.LoadAssetAtPath<RenderTexture>(mapTexturePath) != null) AssetDatabase.DeleteAsset(mapTexturePath);
             AssetDatabase.CreateAsset(mapTexture, mapTexturePath);
@@ -602,7 +602,7 @@ namespace LuminaryMaze.EditorTools
             mapOutline.effectColor = new Color(.35f,.82f,1f,.85f);
             mapOutline.effectDistance = new Vector2(3f,-3f);
 
-            var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
+            var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Hard; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.12f,.15f,.25f);
             RenderSettings.fog=true; RenderSettings.fogColor=new Color(.08f,.1f,.2f); RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=.012f;
             var volumeGo = new GameObject("Twilight Bloom Volume");
