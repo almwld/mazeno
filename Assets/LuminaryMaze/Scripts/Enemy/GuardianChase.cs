@@ -23,7 +23,9 @@ namespace LuminaryMaze
         float pursuitMemory;
         float investigationTimer;
         Vector2Int searchTarget;
+        Vector2Int previousSearchCell;
         bool hasSearchTarget;
+        bool hasPreviousSearchCell;
         float attackWindup;
         float attackCooldown;
         Transform visualRoot;
@@ -224,16 +226,29 @@ namespace LuminaryMaze
         {
             Vector2Int origin = WorldCell(transform.position);
             int offset = Random.Range(0, CardinalDirections.Length);
+            Vector2Int fallback = origin;
+            bool foundFallback = false;
             for (int i = 0; i < CardinalDirections.Length; i++)
             {
                 Vector2Int candidate = origin + CardinalDirections[(offset + i) % CardinalDirections.Length];
-                if (maze.InBounds(candidate) && maze.CanMove(origin, candidate))
+                if (!maze.InBounds(candidate) || !maze.CanMove(origin, candidate)) continue;
+                if (!foundFallback)
                 {
-                    searchTarget = candidate;
-                    return true;
+                    fallback = candidate;
+                    foundFallback = true;
                 }
+                if (hasPreviousSearchCell && candidate == previousSearchCell) continue;
+
+                previousSearchCell = origin;
+                hasPreviousSearchCell = true;
+                searchTarget = candidate;
+                return true;
             }
-            return false;
+
+            previousSearchCell = origin;
+            hasPreviousSearchCell = false;
+            searchTarget = foundFallback ? fallback : origin;
+            return true;
         }
 
         void BuildPath(Vector2Int start, Vector2Int goal)
