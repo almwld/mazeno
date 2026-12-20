@@ -275,8 +275,14 @@ namespace LuminaryMaze
             Vector2Int step = Mathf.Abs(heading.x) >= Mathf.Abs(heading.z)
                 ? (heading.x >= 0f ? Vector2Int.right : Vector2Int.left)
                 : (heading.z >= 0f ? Vector2Int.up : Vector2Int.down);
-            Vector2Int predicted = current + step;
-            if (!maze.InBounds(predicted) || !maze.CanMove(current, predicted)) return current;
+            Vector2Int predicted = current;
+            int lookAhead = Mathf.Max(1, Mathf.RoundToInt(interceptLookAheadCells));
+            for (int i = 0; i < lookAhead; i++)
+            {
+                Vector2Int next = predicted + step;
+                if (!maze.InBounds(next) || !maze.CanMove(predicted, next)) break;
+                predicted = next;
+            }
             return predicted;
         }
 
