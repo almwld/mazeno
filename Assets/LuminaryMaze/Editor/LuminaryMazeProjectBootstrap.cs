@@ -187,6 +187,29 @@ namespace LuminaryMaze.EditorTools
             return prefab;
         }
 
+
+        static AudioClip CreateGemPickupClip()
+        {
+            const int rate = 22050;
+            const int count = 5512;
+            var clip = AudioClip.Create("AetherGemPickup", count, 1, rate, false);
+            var samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float envelope = Mathf.Clamp01(t / .012f) * Mathf.Exp(-t * 13f);
+                float tone = Mathf.Sin(2f * Mathf.PI * 880f * t) * .62f +
+                    Mathf.Sin(2f * Mathf.PI * 1320f * t) * .38f;
+                samples[i] = tone * envelope * .22f;
+            }
+            clip.SetData(samples, 0);
+            var path = "Assets/LuminaryMaze/Settings/AetherGemPickup.asset";
+            if (AssetDatabase.LoadAssetAtPath<AudioClip>(path) != null)
+                AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
         static AudioClip CreateWarningClip()
         {
             const int rate = 22050;
@@ -219,6 +242,12 @@ namespace LuminaryMaze.EditorTools
             var portalMat = MakeMaterial("ExitPortal_Violet", new Color(.55f, .18f, 1f), 2f);
             var floor = CreatePrimitivePrefab("FloorTile", PrimitiveType.Cube, new Vector3(4f, .22f, 4f), groundMat, "Assets/LuminaryMaze/Prefabs/Generated");
             var gem = CreatePrimitivePrefab("AetherGem", PrimitiveType.Sphere, new Vector3(.42f, .62f, .42f), gemMat, "Assets/LuminaryMaze/Prefabs/Generated");
+            var gemPickup = gem.GetComponent<GemPickup>();
+            if (gemPickup)
+            {
+                gemPickup.pickupSound = CreateGemPickupClip();
+                PrefabUtility.SavePrefabAsset(gem);
+            }
             var gate = new GameObject("ExitGate");
             var left = GameObject.CreatePrimitive(PrimitiveType.Cube); left.name = "LeftPillar"; left.transform.SetParent(gate.transform); left.transform.localPosition = new Vector3(-.85f, 1.25f, 0); left.transform.localScale = new Vector3(.35f, 2.5f, .45f); left.GetComponent<Renderer>().sharedMaterial = portalMat;
             var right = GameObject.CreatePrimitive(PrimitiveType.Cube); right.name = "RightPillar"; right.transform.SetParent(gate.transform); right.transform.localPosition = new Vector3(.85f, 1.25f, 0); right.transform.localScale = new Vector3(.35f, 2.5f, .45f); right.GetComponent<Renderer>().sharedMaterial = portalMat;
