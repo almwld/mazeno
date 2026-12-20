@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -6,13 +5,24 @@ namespace LuminaryMaze
 {
     public sealed class AutoStartRun : MonoBehaviour
     {
-        IEnumerator Start()
+        public static bool StartImmediatelyOnLoad { get; set; }
+
+        void Start()
         {
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 0;
-            yield return null;
-            if (GameManager.Instance != null && GameManager.Instance.State != RunState.Playing)
+            if (StartImmediatelyOnLoad && GameManager.Instance != null)
+            {
+                StartImmediatelyOnLoad = false;
                 GameManager.Instance.StartRun();
+            }
+        }
+
+        public static void RestartCurrentRun()
+        {
+            StartImmediatelyOnLoad = true;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         void Update()
@@ -26,10 +36,7 @@ namespace LuminaryMaze
 
             if (Input.GetKeyDown(KeyCode.R) &&
                 (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
-            {
-                Time.timeScale = 1f;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
+                RestartCurrentRun();
         }
     }
 }
