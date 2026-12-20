@@ -21,6 +21,8 @@ namespace LuminaryMaze
         Quaternion torsoRotation;
         Quaternion headRotation;
         float phase;
+        bool wasGrounded;
+        float landingPulse;
 
         void Awake()
         {
@@ -35,40 +37,71 @@ namespace LuminaryMaze
             rootPosition = root.localPosition;
             if (torso) torsoRotation = torso.localRotation;
             if (head) headRotation = head.localRotation;
+            wasGrounded = !runner || runner.IsGrounded;
         }
 
         void Update()
         {
-            bool playerActive = runner && GameManager.Instance &&
-                GameManager.Instance.State == RunState.Playing;
-            bool guardianActive = guardian && GameManager.Instance &&
-                GameManager.Instance.State == RunState.Playing;
+            bool playing = GameManager.Instance && GameManager.Instance.State == RunState.Playing;
+            bool playerActive = runner && playing;
+            bool guardianActive = guardian && playing;
             float movement = playerActive ? Mathf.Clamp01(runner.IsDodging ? 1f : runner.MotionAmount) :
                 guardianActive ? (guardian.IsChasing ? 1f : .08f) : 0f;
             bool moving = movement > .05f;
-            phase += Time.deltaTime * (moving ? strideSpeed * (1f + movement) : 2f);
+            bool grounded = !playerActive || runner.IsGrounded;
+            bool airborne = playerActive && !grounded;
+            bool dodging = playerActive && runner.IsDodging;
 
+            if (playerActive && grounded && !wasGrounded)
+                landingPulse = 1f;
+            landingPulse = Mathf.MoveTowards(landingPulse, 0f, Time.deltaTime * 4.5f);
+            wasGrounded = grounded;
+
+            phase += Time.deltaTime * (moving ? strideSpeed * (1f + movement) : 2f);
             float swing = moving ? Mathf.Sin(phase) * strideAngle * movement : 0f;
             float idle = Mathf.Sin(phase * .55f) * 2.2f;
-            if (leftLeg) SetBone(leftLeg, Quaternion.Euler(swing, 0f, 0f));
-            if (rightLeg) SetBone(rightLeg, Quaternion.Euler(-swing, 0f, 0f));
-            if (leftArm) SetBone(leftArm, Quaternion.Euler(-swing * .8f, 0f, -idle));
-            if (rightArm) SetBone(rightArm, Quaternion.Euler(swing * .8f, 0f, idle));
+            float jumpTuck = airborne ? Mathf.Clamp01(Mathf.Abs(runner.VerticalSpeed) / 8f) : 0f;
+            float landingBend = landingPulse * 17f;
+
+            if (leftLeg)
+                SetBone(leftLeg, Quaternion.Euler(airborne ? -24f * jumpTuck : swing, 0f, 0f));
+            if (rightLeg)
+                SetBone(rightLeg, Quaternion.Euler(airborne ? -24f * jumpTuck : -swing, 0f, 0f));
+            if (leftArm)
+                SetBone(leftArm, Quaternion.Euler(
+                    airborne ? -42f * jumpTuck : dodging ? -18f : -swing * .8f,
+                    0f, dodging ? -24f : -idle));
+            if (rightArm)
+                SetBone(rightArm, Quaternion.Euler(
+                    airborne ? -42f * jumpTuck : dodging ? -18f : swing * .8f,
+                    0f, dodging ? 24f : idle));
+
             if (torso)
             {
-                float lean = playerActive && runner.IsDodging ? -13f : moving ? 4f : 0f;
+                float pitch = airborne ? -8f * jumpTuck : landingBend;
+                if (dodging) pitch = -13f;
+                else if (moving && !airborne) pitch += 4f;
+                float roll = dodging ? -10f : Mathf.Sin(phase) * (moving ? 2.5f : 0f);
                 torso.localRotation = Quaternion.Slerp(torso.localRotation,
-                    torsoRotation * Quaternion.Euler(lean, 0f, Mathf.Sin(phase) * (moving ? 2.5f : 0f)),
+                    torsoRotation * Quaternion.Euler(pitch, 0f, roll),
                     1f - Mathf.Exp(-12f * Time.deltaTime));
             }
             if (head)
+            {
+                float lookDown = airborne && runner.VerticalSpeed < 0f ? 5f : 0f;
                 head.localRotation = Quaternion.Slerp(head.localRotation,
-                    headRotation * Quaternion.Euler(idle * .45f, Mathf.Sin(phase * .35f) * 3f, 0f),
+                    headRotation * Quaternion.Euler(idle * .45f + lookDown,
+                        Mathf.Sin(phase * .35f) * 3f, 0f),
                     1f - Mathf.Exp(-7f * Time.deltaTime));
+            }
             if (root)
             {
-                float lift = moving ? Mathf.Abs(Mathf.Sin(phase)) * bounce : Mathf.Sin(phase) * .012f;
-                root.localPosition = Vector3.Lerp(root.localPosition, rootPosition + Vector3.up * lift,
+                float lift = playerActive
+                    ? grounded && moving ? Mathf.Abs(Mathf.Sin(phase)) * bounce : 0f
+                    : moving ? Mathf.Abs(Mathf.Sin(phase)) * bounce : Mathf.Sin(phase) * .012f;
+                float compression = landingPulse * .045f;
+                Vector3 target = rootPosition + Vector3.up * (lift - compression);
+                root.localPosition = Vector3.Lerp(root.localPosition, target,
                     1f - Mathf.Exp(-14f * Time.deltaTime));
             }
         }
