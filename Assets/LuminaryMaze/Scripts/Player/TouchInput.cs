@@ -51,10 +51,15 @@ namespace LuminaryMaze
             return value;
         }
 
-        public void QueueJump() { jump = true; }
+        public void QueueJump()
+        {
+            if (GameManager.Instance == null || GameManager.Instance.State != RunState.Playing) return;
+            jump = true;
+        }
 
         public void QueueDodge(float side)
         {
+            if (GameManager.Instance == null || GameManager.Instance.State != RunState.Playing) return;
             dodgeSide = Mathf.Sign(side == 0f ? 1f : side);
             dodge = true;
         }
@@ -88,7 +93,7 @@ namespace LuminaryMaze
                 {
                     bool leftSide = touch.position.x < Screen.width * .52f;
                     bool pauseArea = touch.position.x > Screen.width * .82f &&
-                        touch.position.y > Screen.height * .8f;
+                        touch.position.y < Screen.height * .2f;
                     if (leftSide && moveFinger == -1)
                     {
                         moveFinger = touch.fingerId;
@@ -121,10 +126,9 @@ namespace LuminaryMaze
                         float swipe = touch.position.x - actionOrigin.x;
                         if (Mathf.Abs(swipe) >= Screen.width * dodgeSwipeThreshold)
                         {
-                            dodgeSide = Mathf.Sign(swipe);
-                            dodge = true;
+                            QueueDodge(Mathf.Sign(swipe));
                         }
-                        else jump = true;
+                        else QueueJump();
                         actionFinger = -1;
                     }
                     else if (touch.phase == TouchPhase.Canceled) actionFinger = -1;
@@ -168,7 +172,7 @@ namespace LuminaryMaze
                 new Color(.08f, .55f, .78f, .76f), QueueJump);
             MakeButton("DODGE", new Vector2(.79f, .13f), new Vector2(116f, 116f),
                 new Color(.42f, .25f, .72f, .78f), () => QueueDodge(1f));
-            MakeButton("Ⅱ", new Vector2(.955f, .88f), new Vector2(82f, 82f),
+            MakeButton("Ⅱ", new Vector2(.955f, .12f), new Vector2(82f, 82f),
                 new Color(.08f, .12f, .2f, .72f), TogglePause);
         }
 
