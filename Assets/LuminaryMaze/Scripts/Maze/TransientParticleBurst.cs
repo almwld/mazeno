@@ -7,6 +7,7 @@ namespace LuminaryMaze
     {
         static readonly Queue<ParticleSystem> Pool = new Queue<ParticleSystem>(12);
         const int MaxPoolSize = 12;
+        static readonly ParticleSystem.Burst[] SingleBurst = { new ParticleSystem.Burst(0f, 1) };
         ParticleSystem particles;
 
         void Awake()
@@ -40,7 +41,8 @@ namespace LuminaryMaze
 
             var emission = system.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            SingleBurst[0].count = (short)Mathf.Clamp(count, 1, short.MaxValue);
+            emission.SetBursts(SingleBurst);
 
             var shape = system.shape;
             shape.enabled = true;
