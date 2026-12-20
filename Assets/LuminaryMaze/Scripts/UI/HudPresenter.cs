@@ -14,7 +14,8 @@ namespace LuminaryMaze
         public Transform player;
         public RectTransform minimapRect, scorePanel, timerPanel, gemPanel;
 
-        bool subscribed;\n        int layoutWidth;
+        bool subscribed;
+        int layoutWidth;
         int layoutHeight;
 
         void OnEnable()
