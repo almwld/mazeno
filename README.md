@@ -53,7 +53,7 @@ Master icon: `Assets/LuminaryMaze/Art/Brand/LuminaryMaze-AppIcon.svg`.
 
 Pinned source repositories live under `ThirdParty/SourceRepositories`. Selected assets are copied into `Assets/LuminaryMaze/Art/Imported` by the Unity Editor bootstrap. Upstream license files are retained with imported content. See [Third-party source catalog](Documentation/ASSET_SOURCES.md).
 
-The project uses OpenKit3D HeroRig and monster prefabs where available, plus Stylized Vegetation bush/tree LOD prefabs. If a source repository is not initialized, run `git submodule sync --recursive` and `git submodule update --init --recursive`, then rerun the menu command.
+The generated maze now includes a lightweight combined grass-blade mesh: small tufts are distributed along alternating cell corners so the central running lanes stay clear, while the existing foliage wall prefabs form the hedge-maze corridors. Grass is rendered as one mesh per maze rather than thousands of separate GameObjects. The project uses OpenKit3D HeroRig and monster prefabs where available, plus Stylized Vegetation bush/tree LOD prefabs. If a source repository is not initialized, run `git submodule sync --recursive` and `git submodule update --init --recursive`, then rerun the menu command.
 
 ## Android build
 
