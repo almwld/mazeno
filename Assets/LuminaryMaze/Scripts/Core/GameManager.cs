@@ -13,6 +13,8 @@ namespace LuminaryMaze
         public float TimeLeft { get; private set; }
         public int Score { get; private set; }
         public int Gems { get; private set; }
+        public int GemTarget { get; private set; }
+        public bool ExitUnlocked => Gems >= GemTarget;
         public int Stage { get; private set; }
         public event Action Changed;
         public event Action<RunState> StateChanged;
@@ -53,6 +55,12 @@ namespace LuminaryMaze
         public void Resume()
         {
             if (State == RunState.Paused) SetState(RunState.Playing);
+        }
+
+        public void SetGemTarget(int target)
+        {
+            GemTarget = Mathf.Max(0, target);
+            Changed?.Invoke();
         }
 
         public void AddGem(int value = 10)
