@@ -22,6 +22,16 @@ namespace LuminaryMaze.EditorTools
                 if (SessionState.GetBool("LuminaryMazeBootstrapDone", false)) return;
                 if (File.Exists(ScenePath))
                 {
+                    string existingScene = File.ReadAllText(ScenePath);
+                    bool hasCurrentScreens = existingScene.Contains("TitleScreen") &&
+                        existingScene.Contains("ResultsScreen");
+                    if (hasCurrentScreens)
+                    {
+                        SessionState.SetBool("LuminaryMazeBootstrapDone", true);
+                        return;
+                    }
+                    Debug.LogWarning("Luminary Maze scene is missing the current title/results UI. Rebuilding the generated scene.");
+                    ImportAndAssemble();
                     SessionState.SetBool("LuminaryMazeBootstrapDone", true);
                     return;
                 }
