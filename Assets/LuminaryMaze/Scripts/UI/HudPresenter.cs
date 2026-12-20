@@ -185,13 +185,13 @@ namespace LuminaryMaze
             {
                 var game = GameManager.Instance;
                 resultSummary.text = state == RunState.Won
-                    ? "STAGE CLEARED  •  NEXT STAGE " + game.Stage + "\\nSCORE  " + game.Score + "     BEST  " + game.BestScore
-                    : "SCORE  " + game.Score + "     BEST  " + game.BestScore + "\\nRETRY TO TAKE ANOTHER PATH";
+                    ? "STAGE CLEARED  •  NEXT STAGE " + game.Stage + "\nSCORE  " + game.Score + "     BEST  " + game.BestScore
+                    : "SCORE  " + game.Score + "     BEST  " + game.BestScore + "\nRETRY TO TAKE ANOTHER PATH";
             }
 
             if (!stateText) return;
             stateText.gameObject.SetActive(state == RunState.Paused);
-            stateText.text = state == RunState.Paused ? "PAUSED\\nTAP Ⅱ TO RESUME" : string.Empty;
+            stateText.text = state == RunState.Paused ? "PAUSED\nTAP Ⅱ TO RESUME" : string.Empty;
         }
     }
 }
