@@ -18,6 +18,15 @@ namespace LuminaryMaze
         RunnerController runner;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
 
+        void Start()
+        {
+            // Each cleared stage increases pressure without changing the first-stage baseline.
+            int clearedStages = Mathf.Clamp(GameManager.Instance != null ? GameManager.Instance.Stage - 1 : 0, 0, 12);
+            speed *= 1f + clearedStages * .04f;
+            detectRange += clearedStages * .15f;
+            repathSeconds = Mathf.Max(.18f, repathSeconds - clearedStages * .01f);
+        }
+
         void Awake()
         {
             if (player) runner = player.GetComponent<RunnerController>();
