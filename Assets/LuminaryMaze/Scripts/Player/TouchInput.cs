@@ -31,10 +31,10 @@ namespace LuminaryMaze
 
         void Update()
         {
+            Move = Vector2.zero;
             if (Input.touchCount == 0)
             {
                 moveFinger = -1;
-                Move = Vector2.zero;
                 return;
             }
 
@@ -54,16 +54,25 @@ namespace LuminaryMaze
                         Move = Vector2.ClampMagnitude(delta, 1f);
                         if (Move.magnitude < deadZone) Move = Vector2.zero;
                         if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
-                        {
                             moveFinger = -1;
-                            Move = Vector2.zero;
-                        }
                     }
                 }
-                else if (touch.phase == TouchPhase.Ended)
+                else
                 {
-                    if (Mathf.Abs(touch.deltaPosition.x) > 75f) dodge = true;
-                    else jump = true;
+                    bool pauseArea = touch.position.x > Screen.width * .82f && touch.position.y < Screen.height * .2f;
+                    if (touch.phase == TouchPhase.Began && pauseArea)
+                    {
+                        if (GameManager.Instance != null)
+                        {
+                            if (GameManager.Instance.State == RunState.Playing) GameManager.Instance.Pause();
+                            else if (GameManager.Instance.State == RunState.Paused) GameManager.Instance.Resume();
+                        }
+                    }
+                    else if (touch.phase == TouchPhase.Ended && !pauseArea)
+                    {
+                        if (Mathf.Abs(touch.deltaPosition.x) > 75f) dodge = true;
+                        else jump = true;
+                    }
                 }
             }
         }
