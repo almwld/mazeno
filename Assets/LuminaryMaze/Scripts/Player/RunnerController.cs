@@ -33,6 +33,7 @@ namespace LuminaryMaze
             float v = Input.GetAxisRaw("Vertical");
             bool dodgeRequested = Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift);
             float touchDodgeSide = 1f;
+            bool touchDodgeActive = false;
             if (TouchInput.Instance != null)
             {
                 h += TouchInput.Instance.Move.x;
@@ -40,6 +41,7 @@ namespace LuminaryMaze
                 jumpQueued |= TouchInput.Instance.ConsumeJump();
                 bool touchDodge = TouchInput.Instance.ConsumeDodge();
                 dodgeRequested |= touchDodge;
+                touchDodgeActive = touchDodge;
                 if (touchDodge) touchDodgeSide = TouchInput.Instance.ConsumeDodgeSide();
             }
 
@@ -53,7 +55,7 @@ namespace LuminaryMaze
 
             if (dodgeRequested && Time.time >= dodgeReadyAt)
             {
-                float side = TouchInput.Instance != null
+                float side = touchDodgeActive
                     ? touchDodgeSide
                     : Mathf.Abs(h) > .1f ? Mathf.Sign(h) : 1f;
                 dodgeDirection = transform.right * side;
