@@ -63,6 +63,47 @@ namespace LuminaryMaze.EditorTools
             }
         }
 
+        // Non-interactive entry point used by GitHub Actions.
+        public static void BuildForCI()
+        {
+            const string scenePath = "Assets/LuminaryMaze/Scenes/Main.unity";
+            if (!File.Exists(scenePath) || !File.ReadAllText(scenePath).Contains("ResultsScreen"))
+                LuminaryMazeProjectBootstrap.ImportAndAssemble();
+
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
+                !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
+                throw new BuildFailedException("Could not switch the active build target to Android.");
+
+            string[] scenes = EditorBuildSettings.scenes
+                .Where(scene => scene.enabled && !string.IsNullOrEmpty(scene.path))
+                .Select(scene => scene.path)
+                .ToArray();
+            if (scenes.Length == 0)
+                throw new BuildFailedException("No enabled scenes are configured for Android.");
+
+            string outputRoot = Path.GetFullPath("Builds/Android");
+            Directory.CreateDirectory(outputRoot);
+            AndroidArchitecture originalArchitectures = PlayerSettings.Android.targetArchitectures;
+            var results = new System.Collections.Generic.List<string>();
+            bool allSucceeded = true;
+
+            try
+            {
+                BuildOne(outputRoot, scenes, AndroidArchitecture.ARM64, "arm64-v8a", results, ref allSucceeded);
+                BuildOne(outputRoot, scenes, AndroidArchitecture.ARMv7, "armeabi-v7a", results, ref allSucceeded);
+            }
+            finally
+            {
+                PlayerSettings.Android.targetArchitectures = originalArchitectures;
+                AssetDatabase.SaveAssets();
+            }
+
+            string summary = string.Join("\\n", results);
+            Debug.Log("Luminary Maze CI split APK results:\\n" + summary);
+            if (!allSucceeded)
+                throw new BuildFailedException("One or more Android ABI builds failed:\\n" + summary);
+        }
+
         static void BuildOne(string outputRoot, string[] scenes, AndroidArchitecture architecture,
             string abi, System.Collections.Generic.List<string> results, ref bool allSucceeded)
         {
