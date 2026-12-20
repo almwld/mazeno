@@ -52,8 +52,9 @@ namespace LuminaryMaze
                 if (touchDodge) touchDodgeSide = TouchInput.Instance.ConsumeDodgeSide();
             }
 
-            Vector3 move = transform.forward * Mathf.Max(0f, v) + transform.right * h;
-            if (move.sqrMagnitude > 1f) move.Normalize();
+            Vector2 targetMove = Vector2.ClampMagnitude(new Vector2(h, v), 1f);
+            smoothedMove = Vector2.SmoothDamp(smoothedMove, targetMove, ref moveVelocity, inputSmoothing);
+            Vector3 move = transform.right * smoothedMove.x + transform.forward * smoothedMove.y;
             if (move.sqrMagnitude > .01f)
             {
                 Quaternion target = Quaternion.LookRotation(move.normalized, Vector3.up);
@@ -70,9 +71,24 @@ namespace LuminaryMaze
                 dodgeReadyAt = Time.time + dodgeCooldown;
             }
 
-            if (cc.isGrounded && vertical.y < 0f) vertical.y = -2f;
-            if (jumpQueued && cc.isGrounded) vertical.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-            jumpQueued = false;
+            if (jumpQueued)
+            {
+                jumpBufferUntil = Time.time + jumpBufferDuration;
+                jumpQueued = false;
+            }
+            if (cc.isGrounded)
+            {
+                lastGroundedAt = Time.time;
+                if (vertical.y < 0f) vertical.y = -2f;
+            }
+            bool jumpBuffered = Time.time <= jumpBufferUntil;
+            bool canCoyoteJump = Time.time - lastGroundedAt <= coyoteTime;
+            if (jumpBuffered && (cc.isGrounded || canCoyoteJump))
+            {
+                vertical.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                jumpBufferUntil = -1f;
+                lastGroundedAt = -10f;
+            }
             vertical.y += gravity * Time.deltaTime;
 
             Vector3 horizontal = move.normalized * moveSpeed;
