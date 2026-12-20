@@ -5,7 +5,8 @@
 - Unity Editor: 2022.3.62f1
 - Render pipeline: Universal Render Pipeline 14.0.11
 - TextMeshPro: 3.0.6
-- Target: Android ARM64, landscape, IL2CPP
+- Target: Android ARM64, landscape, IL2CPP (configured by the editor bootstrap)
+- Render scale: 0.9, Bloom and subtle vignette
 - Legacy input is used with Active Input Handling set to Both.
 
 The project manifest and editor version are committed. Open the repository root as the Unity project.
