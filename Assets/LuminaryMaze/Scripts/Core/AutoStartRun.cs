@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace LuminaryMaze
 {
@@ -20,8 +21,13 @@ namespace LuminaryMaze
                 if (GameManager.Instance.State == RunState.Playing) GameManager.Instance.Pause();
                 else if (GameManager.Instance.State == RunState.Paused) GameManager.Instance.Resume();
             }
-            if (Input.GetKeyDown(KeyCode.R) && (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
-                GameManager.Instance.StartRun();
+
+            if (Input.GetKeyDown(KeyCode.R) &&
+                (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
         }
     }
 }
