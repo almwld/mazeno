@@ -29,6 +29,7 @@ namespace LuminaryMaze
         bool jumpQueued;
         Vector2 smoothedMove;
         Vector2 moveVelocity;
+        bool hasProceduralRig;
         float jumpBufferUntil = -1f;
         float lastGroundedAt = -10f;
         float dodgeTimer;
@@ -36,10 +37,13 @@ namespace LuminaryMaze
 
         public bool IsDodging => dodgeTimer > 0f;
         public float MotionAmount => Mathf.Clamp01(smoothedMove.magnitude);
+        public bool IsGrounded => cc != null && cc.isGrounded;
+        public float VerticalSpeed => vertical.y;
 
         void Awake()
         {
             cc = GetComponent<CharacterController>();
+            hasProceduralRig = GetComponent<ProceduralCharacterAnimator>() != null;
             if (!visualRoot)
             {
                 var renderers = GetComponentsInChildren<Renderer>(true);
@@ -119,7 +123,8 @@ namespace LuminaryMaze
                 dodgeTimer = Mathf.Max(0f, dodgeTimer - Time.deltaTime);
             }
             cc.Move((horizontal + vertical) * Time.deltaTime);
-            UpdateVisualMotion(smoothedMove.magnitude, cc.isGrounded && !IsDodging);
+            if (!hasProceduralRig)
+                UpdateVisualMotion(smoothedMove.magnitude, cc.isGrounded && !IsDodging);
         }
 
         void UpdateVisualMotion(float movement, bool grounded)
