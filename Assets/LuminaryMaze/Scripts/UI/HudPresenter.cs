@@ -14,18 +14,12 @@ namespace LuminaryMaze
         public Transform player;
         public RectTransform minimapRect, scorePanel, timerPanel, gemPanel;
 
-        int layoutWidth;
+        bool subscribed;\n        int layoutWidth;
         int layoutHeight;
 
         void OnEnable()
         {
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.Changed += Refresh;
-                GameManager.Instance.StateChanged += OnState;
-                Refresh();
-                OnState(GameManager.Instance.State);
-            }
+            SubscribeGameManager();
             if (startButton) startButton.onClick.AddListener(StartRun);
             if (retryButton) retryButton.onClick.AddListener(RestartRun);
             if (menuButton) menuButton.onClick.AddListener(ReturnToMenu);
@@ -35,16 +29,27 @@ namespace LuminaryMaze
 
         void Start()
         {
+            SubscribeGameManager();
             ApplyLayout();
             Refresh();
         }
 
+        void SubscribeGameManager()
+        {
+            if (subscribed || GameManager.Instance == null) return;
+            GameManager.Instance.Changed += Refresh;
+            GameManager.Instance.StateChanged += OnState;
+            subscribed = true;
+            OnState(GameManager.Instance.State);
+        }
+
         void OnDisable()
         {
-            if (GameManager.Instance != null)
+            if (subscribed && GameManager.Instance != null)
             {
                 GameManager.Instance.Changed -= Refresh;
                 GameManager.Instance.StateChanged -= OnState;
+                subscribed = false;
             }
             if (startButton) startButton.onClick.RemoveListener(StartRun);
             if (retryButton) retryButton.onClick.RemoveListener(RestartRun);
