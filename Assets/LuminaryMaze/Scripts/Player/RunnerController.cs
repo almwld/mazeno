@@ -39,6 +39,10 @@ namespace LuminaryMaze
         public float MotionAmount => Mathf.Clamp01(smoothedMove.magnitude);
         public bool IsGrounded => cc != null && cc.isGrounded;
         public float VerticalSpeed => vertical.y;
+        public Vector3 CurrentHeading => IsDodging ? dodgeDirection.normalized :
+            smoothedMove.sqrMagnitude > .01f
+                ? (transform.right * smoothedMove.x + transform.forward * smoothedMove.y).normalized
+                : transform.forward;
 
         void Awake()
         {
