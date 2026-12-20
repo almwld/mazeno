@@ -97,8 +97,12 @@ namespace LuminaryMaze.EditorTools
         {
             if (GraphicsSettings.defaultRenderPipeline != null) return;
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
+            const string rendererPath = "Assets/LuminaryMaze/Settings/LuminaryRenderer.asset";
+            const string pipelinePath = "Assets/LuminaryMaze/Settings/LuminaryURP.asset";
+            if (AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath) != null) AssetDatabase.DeleteAsset(rendererPath);
+            if (AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath) != null) AssetDatabase.DeleteAsset(pipelinePath);
             var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-            AssetDatabase.CreateAsset(renderer, "Assets/LuminaryMaze/Settings/LuminaryRenderer.asset");
+            AssetDatabase.CreateAsset(renderer, rendererPath);
             var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
             var serialized = new SerializedObject(pipeline);
             var renderers = serialized.FindProperty("m_RendererDataList");
@@ -116,7 +120,7 @@ namespace LuminaryMaze.EditorTools
             var shadowDistance = serialized.FindProperty("m_ShadowDistance");
             if (shadowDistance != null) shadowDistance.floatValue = 42f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(pipeline, "Assets/LuminaryMaze/Settings/LuminaryURP.asset");
+            AssetDatabase.CreateAsset(pipeline, pipelinePath);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
             AssetDatabase.SaveAssets();
