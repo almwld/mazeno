@@ -248,6 +248,8 @@ namespace LuminaryMaze.EditorTools
             hud.chaseText = AddText("ChaseWarning","THE GUARDIAN IS NEAR",new Vector2(.5f,.78f),new Vector2(600,70),30);
             hud.chaseText.color = new Color(1f,.25f,.2f);
             hud.bestText = AddText("Best","BEST 0",new Vector2(.15f,.06f),new Vector2(220,60),22);
+            hud.stateText = AddText("RunState","",new Vector2(.5f,.5f),new Vector2(760,220),38);
+            hud.stateText.gameObject.SetActive(false);
             AddText("TouchGuide","DRAG LEFT  •  TAP RIGHT TO JUMP  •  SWIPE RIGHT TO DODGE",new Vector2(.5f,.035f),new Vector2(760,48),17);
             AddText("PauseHint","Ⅱ",new Vector2(.92f,.12f),new Vector2(100,90),42);
             hud.guardian = chase; hud.player = player.transform;
