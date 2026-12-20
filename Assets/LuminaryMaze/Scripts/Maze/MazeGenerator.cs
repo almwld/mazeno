@@ -26,7 +26,29 @@ namespace LuminaryMaze {
   }
   void BraidDeadEnds(float chance){if(chance<=0f)return;for(int x=0;x<width;x++)for(int y=0;y<height;y++){var cell=cells[x,y];int walls=(cell.north?1:0)+(cell.east?1:0)+(cell.south?1:0)+(cell.west?1:0);if(walls!=3||Random.value>chance)continue;int start=Random.Range(0,D.Length);for(int i=0;i<D.Length;i++){var next=new Vector2Int(x,y)+D[(start+i)%D.Length];if(InBounds(next)&&CanMove(new Vector2Int(x,y),next)==false){Open(new Vector2Int(x,y),next);break;}}}}
   void Open(Vector2Int a,Vector2Int b){var c=cells[a.x,a.y];var n=cells[b.x,b.y];if(b==a+Vector2Int.up){c.north=false;n.south=false;}else if(b==a+Vector2Int.right){c.east=false;n.west=false;}else if(b==a+Vector2Int.down){c.south=false;n.north=false;}else{c.west=false;n.east=false;}cells[a.x,a.y]=c;cells[b.x,b.y]=n;}
-  void BuildGeometry(int stage){float hue=Mathf.Repeat(.52f+(stage-1)*.075f,1f);Color floorTint=Color.HSVToRGB(hue,.24f,.88f);Color wallTint=Color.HSVToRGB(Mathf.Repeat(hue+.035f,1f),.32f,.92f);for(int x=0;x<width;x++)for(int y=0;y<height;y++){Vector3 p=CellWorld(new Vector2Int(x,y));if(floorPrefab){var floor=Instantiate(floorPrefab,p,Quaternion.identity,mazeRoot);ApplyStageTint(floor,floorTint);}var c=cells[x,y];if(c.north)Wall(p+new Vector3(0,0,cellSize/2),Quaternion.identity,wallTint);if(c.east)Wall(p+new Vector3(cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);if(x==0&&c.west)Wall(p+new Vector3(-cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);if(y==0&&c.south)Wall(p+new Vector3(0,0,-cellSize/2),Quaternion.identity,wallTint);}}
+  void BuildGeometry(int stage)
+  {
+   float hue=Mathf.Repeat(.52f+(stage-1)*.075f,1f);
+   Color wallTint=Color.HSVToRGB(Mathf.Repeat(hue+.035f,1f),.32f,.92f);
+   for(int x=0;x<width;x++)for(int y=0;y<height;y++)
+   {
+    Vector2Int cell=new Vector2Int(x,y);
+    Vector3 p=CellWorld(cell);
+    if(floorPrefab)
+    {
+     float variation=Mathf.PerlinNoise(x*.31f+stage*.17f,y*.31f+stage*.17f);
+     float value=Mathf.Lerp(.82f,.96f,variation);
+     Color floorTint=Color.HSVToRGB(hue,.24f,value);
+     var floor=Instantiate(floorPrefab,p,Quaternion.identity,mazeRoot);
+     ApplyStageTint(floor,floorTint);
+    }
+    var c=cells[x,y];
+    if(c.north)Wall(p+new Vector3(0,0,cellSize/2),Quaternion.identity,wallTint);
+    if(c.east)Wall(p+new Vector3(cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);
+    if(x==0&&c.west)Wall(p+new Vector3(-cellSize/2,0,0),Quaternion.Euler(0,90,0),wallTint);
+    if(y==0&&c.south)Wall(p+new Vector3(0,0,-cellSize/2),Quaternion.identity,wallTint);
+   }
+  }
   void ApplyStageAtmosphere(int stage){float progress=Mathf.Clamp01((stage-1)/12f);float hue=Mathf.Repeat(.56f+(stage-1)*.065f,1f);RenderSettings.fogColor=Color.HSVToRGB(hue,.48f,.2f);RenderSettings.ambientLight=Color.HSVToRGB(Mathf.Repeat(hue+.08f,1f),.38f,.24f);RenderSettings.fogDensity=Mathf.Lerp(.009f,.017f,progress);RenderSettings.ambientIntensity=Mathf.Lerp(.8f,.62f,progress);}
   void ApplyStageTint(GameObject instance,Color tint){if(!instance)return;tintRenderers.Clear();instance.GetComponentsInChildren(true,tintRenderers);foreach(var renderer in tintRenderers){var material=renderer.sharedMaterial;if(!material)continue;Color baseColor=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;tintBlock.Clear();renderer.GetPropertyBlock(tintBlock);Color result=baseColor*tint;if(material.HasProperty("_BaseColor"))tintBlock.SetColor("_BaseColor",result);if(material.HasProperty("_Color"))tintBlock.SetColor("_Color",result);renderer.SetPropertyBlock(tintBlock);}}
   void Wall(Vector3 p,Quaternion r,Color tint){
