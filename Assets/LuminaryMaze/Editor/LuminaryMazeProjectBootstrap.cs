@@ -111,6 +111,10 @@ namespace LuminaryMaze.EditorTools
             if (defaultIndex != null) defaultIndex.intValue = 0;
             var scale = serialized.FindProperty("m_RenderScale");
             if (scale != null) scale.floatValue = .9f;
+            var hdr = serialized.FindProperty("m_SupportsHDR");
+            if (hdr != null) hdr.boolValue = true;
+            var shadowDistance = serialized.FindProperty("m_ShadowDistance");
+            if (shadowDistance != null) shadowDistance.floatValue = 42f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.CreateAsset(pipeline, "Assets/LuminaryMaze/Settings/LuminaryURP.asset");
             GraphicsSettings.defaultRenderPipeline = pipeline;
