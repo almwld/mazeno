@@ -14,6 +14,24 @@ namespace LuminaryMaze
         Vector3 origin;
         Vector3 baseScale;
         bool collected;
+        Renderer[] glowRenderers;
+        MaterialPropertyBlock glowProperties;
+        Color baseEmission = Color.white;
+        static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+
+        void Awake()
+        {
+            glowRenderers = GetComponentsInChildren<Renderer>(true);
+            glowProperties = new MaterialPropertyBlock();
+            foreach (var item in glowRenderers)
+            {
+                if (item && item.sharedMaterial && item.sharedMaterial.HasProperty(EmissionColor))
+                {
+                    baseEmission = item.sharedMaterial.GetColor(EmissionColor);
+                    break;
+                }
+            }
+        }
 
         void Start()
         {
@@ -29,6 +47,14 @@ namespace LuminaryMaze
             transform.position = origin + Vector3.up * (Mathf.Sin(phase * .7f) * bob);
             float pulse = 1f + Mathf.Sin(phase) * pulseAmount;
             transform.localScale = baseScale * pulse;
+            float glow = .82f + .32f * Mathf.Sin(phase * .85f);
+            foreach (var item in glowRenderers)
+            {
+                if (!item) continue;
+                item.GetPropertyBlock(glowProperties);
+                glowProperties.SetColor(EmissionColor, baseEmission * glow);
+                item.SetPropertyBlock(glowProperties);
+            }
         }
 
         void OnTriggerEnter(Collider other)
