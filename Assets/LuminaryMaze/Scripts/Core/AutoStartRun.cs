@@ -1,0 +1,27 @@
+using System.Collections;
+using UnityEngine;
+
+namespace LuminaryMaze
+{
+    public sealed class AutoStartRun : MonoBehaviour
+    {
+        IEnumerator Start()
+        {
+            yield return null;
+            if (GameManager.Instance != null && GameManager.Instance.State != RunState.Playing)
+                GameManager.Instance.StartRun();
+        }
+
+        void Update()
+        {
+            if (GameManager.Instance == null) return;
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (GameManager.Instance.State == RunState.Playing) GameManager.Instance.Pause();
+                else if (GameManager.Instance.State == RunState.Paused) GameManager.Instance.Resume();
+            }
+            if (Input.GetKeyDown(KeyCode.R) && (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
+                GameManager.Instance.StartRun();
+        }
+    }
+}

@@ -1,0 +1,212 @@
+#if UNITY_EDITOR
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using TMPro;
+
+namespace LuminaryMaze.EditorTools
+{
+    [InitializeOnLoad]
+    public static class LuminaryMazeProjectBootstrap
+    {
+        const string ScenePath = "Assets/LuminaryMaze/Scenes/Main.unity";
+        static LuminaryMazeProjectBootstrap()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (SessionState.GetBool("LuminaryMazeBootstrapDone", false)) return;
+                if (!Directory.Exists("ThirdParty/SourceRepositories")) return;
+                SessionState.SetBool("LuminaryMazeBootstrapDone", true);
+                ImportAndAssemble();
+            };
+        }
+
+        [MenuItem("Luminary Maze/Import art and assemble playable scene")]
+        public static void ImportAndAssemble()
+        {
+            Directory.CreateDirectory("Assets/LuminaryMaze/Art/Imported");
+            CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets/GarammStudio/Stylized",
+                "Assets/LuminaryMaze/Art/Imported/StylizedVegetation");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/Art/Forest",
+                "Assets/LuminaryMaze/Art/Imported/OpenKit/Forest");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/OpenKit3D/Prefabs/Monsters",
+                "Assets/LuminaryMaze/Art/Imported/OpenKit/Monsters");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/OpenKit3D/Models/Monsters",
+                "Assets/LuminaryMaze/Art/Imported/OpenKit/MonsterModels");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/HeroRig",
+                "Assets/LuminaryMaze/Art/Imported/HeroRig");
+            CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/LICENSE",
+                "Assets/LuminaryMaze/Art/Imported/OpenKit/LICENSE");
+            CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/LICENSE",
+                "Assets/LuminaryMaze/Art/Imported/StylizedVegetation/LICENSE");
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            AssembleScene();
+        }
+
+        static void CopySource(string source, string destination)
+        {
+            if (!File.Exists(source) && !Directory.Exists(source)) return;
+            if (Directory.Exists(source))
+            {
+                if (Directory.Exists(destination)) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                FileUtil.CopyFileOrDirectory(source, destination);
+            }
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                if (!File.Exists(destination)) File.Copy(source, destination);
+            }
+        }
+
+        static GameObject FindPrefab(string query)
+        {
+            var ids = AssetDatabase.FindAssets(query + " t:Prefab", new[] { "Assets/LuminaryMaze/Art/Imported" });
+            foreach (var id in ids)
+            {
+                var path = AssetDatabase.GUIDToAssetPath(id);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab) return prefab;
+            }
+            return null;
+        }
+
+        static Material MakeMaterial(string name, Color color, float emission = 0f)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) shader = Shader.Find("Standard");
+            var material = new Material(shader) { name = name, color = color };
+            if (emission > 0f)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * emission);
+            }
+            var path = "Assets/LuminaryMaze/Materials/" + name + ".mat";
+            Directory.CreateDirectory("Assets/LuminaryMaze/Materials");
+            AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath(path));
+            return material;
+        }
+
+        static GameObject CreatePrimitivePrefab(string name, PrimitiveType type, Vector3 scale, Material material, string folder)
+        {
+            Directory.CreateDirectory(folder);
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.localScale = scale;
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer && material) renderer.sharedMaterial = material;
+            var path = AssetDatabase.GenerateUniqueAssetPath(folder + "/" + name + ".prefab");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        static void AssembleScene()
+        {
+            Directory.CreateDirectory("Assets/LuminaryMaze/Scenes");
+            Directory.CreateDirectory("Assets/LuminaryMaze/Prefabs/Generated");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var groundMat = MakeMaterial("TwilightGround", new Color(.12f, .19f, .18f));
+            var gemMat = MakeMaterial("AetherGem_Cyan", new Color(.05f, .9f, 1f), 2.5f);
+            var portalMat = MakeMaterial("ExitPortal_Violet", new Color(.55f, .18f, 1f), 2f);
+            var floor = CreatePrimitivePrefab("FloorTile", PrimitiveType.Cube, new Vector3(4f, .22f, 4f), groundMat, "Assets/LuminaryMaze/Prefabs/Generated");
+            var gem = CreatePrimitivePrefab("AetherGem", PrimitiveType.Sphere, new Vector3(.42f, .62f, .42f), gemMat, "Assets/LuminaryMaze/Prefabs/Generated");
+            var gemCollider = gem.GetComponent<SphereCollider>();
+            gemCollider.isTrigger = true;
+            var gemPickup = gem.AddComponent<GemPickup>();
+            PrefabUtility.SavePrefabAsset(gem);
+
+            var gate = new GameObject("ExitGate");
+            var left = GameObject.CreatePrimitive(PrimitiveType.Cube); left.name = "LeftPillar"; left.transform.SetParent(gate.transform); left.transform.localPosition = new Vector3(-.85f, 1.25f, 0); left.transform.localScale = new Vector3(.35f, 2.5f, .45f); left.GetComponent<Renderer>().sharedMaterial = portalMat;
+            var right = GameObject.CreatePrimitive(PrimitiveType.Cube); right.name = "RightPillar"; right.transform.SetParent(gate.transform); right.transform.localPosition = new Vector3(.85f, 1.25f, 0); right.transform.localScale = new Vector3(.35f, 2.5f, .45f); right.GetComponent<Renderer>().sharedMaterial = portalMat;
+            var top = GameObject.CreatePrimitive(PrimitiveType.Cube); top.name = "Arch"; top.transform.SetParent(gate.transform); top.transform.localPosition = new Vector3(0, 2.5f, 0); top.transform.localScale = new Vector3(2.05f, .35f, .45f); top.GetComponent<Renderer>().sharedMaterial = portalMat;
+            var trigger = gate.AddComponent<BoxCollider>(); trigger.isTrigger = true; trigger.center = new Vector3(0, 1.2f, 0); trigger.size = new Vector3(2.2f, 2.5f, 1.2f);
+            gate.AddComponent<ExitGate>();
+            var gatePrefab = PrefabUtility.SaveAsPrefabAsset(gate, "Assets/LuminaryMaze/Prefabs/Generated/ExitGate.prefab");
+            Object.DestroyImmediate(gate);
+
+            var start = new GameObject("StartLantern");
+            var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere); orb.transform.SetParent(start.transform); orb.transform.localScale = Vector3.one * .25f; orb.GetComponent<Renderer>().sharedMaterial = gemMat;
+            var lanternLight = start.AddComponent<Light>(); lanternLight.type = LightType.Point; lanternLight.color = new Color(1f,.55f,.2f); lanternLight.range = 5f; lanternLight.intensity = 2f;
+            var startPrefab = PrefabUtility.SaveAsPrefabAsset(start, "Assets/LuminaryMaze/Prefabs/Generated/StartLantern.prefab");
+            Object.DestroyImmediate(start);
+
+            var tree = FindPrefab("stylized_bush_LOD");
+            if (!tree) tree = FindPrefab("tree-pine-a");
+            if (!tree) tree = FindPrefab("tree-broadleaf-a");
+            if (!tree) tree = floor;
+            var hero = FindPrefab("Hero_Male");
+            if (!hero) hero = FindPrefab("Barbarian");
+            var monster = FindPrefab("monster-golem-stone");
+            if (!monster) monster = FindPrefab("monster-skeleton-warrior");
+
+            var root = new GameObject("MazeRoot");
+            var maze = root.AddComponent<MazeGenerator>();
+            maze.width = 21; maze.height = 21; maze.cellSize = 4f; maze.gemCount = 18; maze.mazeRoot = root.transform;
+            maze.floorPrefab = floor; maze.wallPrefab = floor; maze.treeWallPrefab = tree; maze.gemPrefab = gem;
+            maze.exitPrefab = gatePrefab; maze.startMarkerPrefab = startPrefab;
+
+            var player = hero ? (GameObject)PrefabUtility.InstantiatePrefab(hero) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name = "Runner"; player.transform.position = new Vector3(2f, .25f, 2f); player.transform.localScale = Vector3.one;
+            var playerCollider = player.GetComponent<Collider>(); if (playerCollider) Object.DestroyImmediate(playerCollider);
+            var cc = player.GetComponent<CharacterController>(); if (!cc) cc = player.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = .38f; cc.center = new Vector3(0,.9f,0);
+            if (!player.GetComponent<RunnerController>()) player.AddComponent<RunnerController>();
+            var hand = new GameObject("Lantern"); hand.transform.SetParent(player.transform); hand.transform.localPosition = new Vector3(.35f,1.15f,.2f);
+            var lamp = hand.AddComponent<Light>(); lamp.type = LightType.Point; lamp.color = new Color(1f,.55f,.25f); lamp.range = 7f; lamp.intensity = 2.2f;
+
+            var enemy = monster ? (GameObject)PrefabUtility.InstantiatePrefab(monster) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(18f,.1f,18f);
+            var enemyCollider = enemy.GetComponent<Collider>(); if (enemyCollider) enemyCollider.enabled = false;
+            if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
+            var chase = enemy.GetComponent<GuardianChase>(); chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
+
+            var systems = new GameObject("GameSystems");
+            systems.AddComponent<GameManager>();
+            systems.AddComponent<TouchInput>();
+            systems.AddComponent<AutoStartRun>();
+
+            var cameraGo = new GameObject("Main Camera");
+            cameraGo.tag = "MainCamera";
+            var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f;
+            cameraGo.AddComponent<AudioListener>();
+            var follow = cameraGo.AddComponent<FollowCamera>(); follow.target = player.transform; follow.obstructionMask = LayerMask.GetMask("Default");
+
+            var canvasGo = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080,1920);
+            var hud = canvasGo.AddComponent<HudPresenter>();
+            TMP_Text AddText(string name, string value, Vector2 anchor, Vector2 size, int fontSize)
+            {
+                var obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+                obj.transform.SetParent(canvasGo.transform,false);
+                var rect = obj.GetComponent<RectTransform>(); rect.anchorMin=anchor; rect.anchorMax=anchor; rect.pivot=anchor; rect.anchoredPosition=Vector2.zero; rect.sizeDelta=size;
+                var text = obj.GetComponent<TextMeshProUGUI>(); text.text=value; text.fontSize=fontSize; text.color=Color.white; text.alignment=TextAlignmentOptions.Center;
+                return text;
+            }
+            hud.timerText = AddText("Timer","60",new Vector2(.5f,.94f),new Vector2(220,90),52);
+            hud.scoreText = AddText("Score","00000",new Vector2(.14f,.95f),new Vector2(220,70),30);
+            hud.gemText = AddText("Gems","GEMS 00",new Vector2(.86f,.95f),new Vector2(240,70),28);
+            hud.stageText = AddText("Stage","STAGE 1",new Vector2(.5f,.87f),new Vector2(260,60),22);
+            hud.chaseText = AddText("ChaseWarning","THE GUARDIAN IS NEAR",new Vector2(.5f,.78f),new Vector2(600,70),30);
+            hud.chaseText.color = new Color(1f,.25f,.2f);
+            hud.bestText = AddText("Best","BEST 0",new Vector2(.15f,.06f),new Vector2(220,60),22);
+            hud.guardian = chase; hud.player = player.transform;
+
+            var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight=new Color(.12f,.15f,.25f);
+            RenderSettings.fog=true; RenderSettings.fogColor=new Color(.08f,.1f,.2f); RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=.012f;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath,true) };
+            Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Luminary Maze art import and playable scene assembly completed. Imported source assets remain under Assets/LuminaryMaze/Art/Imported.");
+        }
+    }
+}
+#endif
