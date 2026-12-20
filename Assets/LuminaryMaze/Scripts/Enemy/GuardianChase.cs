@@ -11,6 +11,7 @@ namespace LuminaryMaze
         public float speed = 3.4f;
         public float repathSeconds = .35f;
         public float catchDistance = 1.15f;
+        [Range(.25f, 2f)] public float interceptLookAheadCells = 1f;
         [Min(0f)] public float pursuitMemorySeconds = 2.8f;
         public Light hornGlow;
         public AudioSource warning;
@@ -121,7 +122,7 @@ namespace LuminaryMaze
             repath -= Time.deltaTime;
             if (repath <= 0f)
             {
-                Vector2Int goal = detected ? WorldCell(player.position) : pursuitMemory > 0f ? lastKnownCell : searchTarget;
+                Vector2Int goal = detected ? InterceptCell() : pursuitMemory > 0f ? lastKnownCell : searchTarget;
                 BuildPath(WorldCell(transform.position), goal);
                 repath = repathSeconds;
             }
@@ -203,6 +204,22 @@ namespace LuminaryMaze
             return new Vector2Int(
                 Mathf.Clamp(Mathf.FloorToInt((position.x - maze.transform.position.x) / maze.cellSize), 0, maze.width - 1),
                 Mathf.Clamp(Mathf.FloorToInt((position.z - maze.transform.position.z) / maze.cellSize), 0, maze.height - 1));
+        }
+
+        Vector2Int InterceptCell()
+        {
+            Vector2Int current = WorldCell(player.position);
+            if (runner == null || runner.MotionAmount < .18f) return current;
+
+            Vector3 heading = runner.IsDodging ? player.forward : player.forward;
+            float lookAhead = maze.cellSize * interceptLookAheadCells *
+                (runner.IsDodging ? 1.25f : Mathf.Clamp01(runner.MotionAmount));
+            Vector2Int predicted = WorldCell(player.position + heading * lookAhead);
+            if (predicted == current || !maze.InBounds(predicted)) return current;
+
+            Vector2Int delta = predicted - current;
+            if (Mathf.Abs(delta.x) + Mathf.Abs(delta.y) != 1) return current;
+            return maze.CanMove(current, predicted) ? predicted : current;
         }
 
         bool ChooseSearchTarget()
