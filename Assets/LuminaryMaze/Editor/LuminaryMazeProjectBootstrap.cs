@@ -126,6 +126,11 @@ namespace LuminaryMaze.EditorTools
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
             if (renderer && material) renderer.sharedMaterial = material;
+            if (name == "FloorTile")
+            {
+                var box = go.GetComponent<BoxCollider>();
+                if (box) Object.DestroyImmediate(box);
+            }
             if (name == "AetherGem")
             {
                 var sphere = go.GetComponent<SphereCollider>();
@@ -146,8 +151,8 @@ namespace LuminaryMaze.EditorTools
             visual.transform.SetParent(wrapper.transform, false);
             visual.transform.localScale = Vector3.one * 1.65f;
             var collider = wrapper.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, 1.15f, 0f);
-            collider.size = new Vector3(2.8f, 2.3f, 2.8f);
+            collider.center = new Vector3(0f, 1.35f, 0f);
+            collider.size = new Vector3(4f, 2.7f, 1.45f);
             var path = "Assets/LuminaryMaze/Prefabs/Generated/TreeWall_Module.prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(wrapper, path);
             Object.DestroyImmediate(wrapper);
@@ -241,6 +246,8 @@ namespace LuminaryMaze.EditorTools
             hud.chaseText = AddText("ChaseWarning","THE GUARDIAN IS NEAR",new Vector2(.5f,.78f),new Vector2(600,70),30);
             hud.chaseText.color = new Color(1f,.25f,.2f);
             hud.bestText = AddText("Best","BEST 0",new Vector2(.15f,.06f),new Vector2(220,60),22);
+            AddText("TouchGuide","DRAG LEFT  •  TAP RIGHT TO JUMP  •  SWIPE RIGHT TO DODGE",new Vector2(.5f,.035f),new Vector2(760,48),17);
+            AddText("PauseHint","Ⅱ",new Vector2(.92f,.12f),new Vector2(100,90),42);
             hud.guardian = chase; hud.player = player.transform;
 
             var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
