@@ -8,6 +8,8 @@ namespace LuminaryMaze
     {
         IEnumerator Start()
         {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
             yield return null;
             if (GameManager.Instance != null && GameManager.Instance.State != RunState.Playing)
                 GameManager.Instance.StartRun();
