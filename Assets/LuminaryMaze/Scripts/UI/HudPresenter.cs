@@ -1,13 +1,72 @@
 using UnityEngine;
 using TMPro;
-namespace LuminaryMaze {
- public sealed class HudPresenter:MonoBehaviour {
-  public TMP_Text timerText,scoreText,gemText,stageText,chaseText,bestText;
-  public GuardianChase guardian;public Transform player;
-  void OnEnable(){if(GameManager.Instance!=null){GameManager.Instance.Changed+=Refresh;GameManager.Instance.StateChanged+=OnState;}}
-  void OnDisable(){if(GameManager.Instance!=null){GameManager.Instance.Changed-=Refresh;GameManager.Instance.StateChanged-=OnState;}}
-  void Update(){if(chaseText&&guardian&&player){bool active=Vector3.Distance(guardian.transform.position,player.position)<=guardian.detectRange;chaseText.gameObject.SetActive(active);}}
-  void Refresh(){var g=GameManager.Instance;if(!g)return;if(timerText)timerText.text=Mathf.CeilToInt(g.TimeLeft).ToString("00");if(scoreText)scoreText.text=g.Score.ToString("00000");if(gemText)gemText.text=g.Gems.ToString("00");if(stageText)stageText.text="STAGE "+g.Stage;if(bestText)bestText.text="BEST "+g.BestScore;}
-  void OnState(RunState s){if(s==RunState.Playing)Refresh();}
- }
+
+namespace LuminaryMaze
+{
+    public sealed class HudPresenter : MonoBehaviour
+    {
+        public TMP_Text timerText, scoreText, gemText, stageText, chaseText, bestText, stateText;
+        public GuardianChase guardian;
+        public Transform player;
+
+        void OnEnable()
+        {
+            if (GameManager.Instance == null) return;
+            GameManager.Instance.Changed += Refresh;
+            GameManager.Instance.StateChanged += OnState;
+            Refresh();
+            OnState(GameManager.Instance.State);
+        }
+
+        void OnDisable()
+        {
+            if (GameManager.Instance == null) return;
+            GameManager.Instance.Changed -= Refresh;
+            GameManager.Instance.StateChanged -= OnState;
+        }
+
+        void Update()
+        {
+            if (chaseText && guardian && player)
+            {
+                bool active = GameManager.Instance != null &&
+                    GameManager.Instance.State == RunState.Playing &&
+                    Vector3.Distance(guardian.transform.position, player.position) <= guardian.detectRange;
+                chaseText.gameObject.SetActive(active);
+            }
+        }
+
+        void Refresh()
+        {
+            var game = GameManager.Instance;
+            if (game == null) return;
+            if (timerText) timerText.text = Mathf.CeilToInt(game.TimeLeft).ToString("00");
+            if (scoreText) scoreText.text = game.Score.ToString("00000");
+            if (gemText) gemText.text = "GEMS " + game.Gems.ToString("00");
+            if (stageText) stageText.text = "STAGE " + game.Stage;
+            if (bestText) bestText.text = "BEST " + game.BestScore;
+        }
+
+        void OnState(RunState state)
+        {
+            Refresh();
+            if (!stateText) return;
+            stateText.gameObject.SetActive(state != RunState.Playing && state != RunState.Menu);
+            switch (state)
+            {
+                case RunState.Paused:
+                    stateText.text = "PAUSED\nTAP Ⅱ TO RESUME";
+                    break;
+                case RunState.Won:
+                    stateText.text = "YOU ESCAPED!\nTAP ANYWHERE TO PLAY AGAIN";
+                    break;
+                case RunState.Lost:
+                    stateText.text = "THE GUARDIAN CAUGHT YOU\nTAP ANYWHERE TO RETRY";
+                    break;
+                default:
+                    stateText.text = string.Empty;
+                    break;
+            }
+        }
+    }
 }
