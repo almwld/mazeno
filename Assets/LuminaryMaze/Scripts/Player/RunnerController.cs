@@ -35,6 +35,7 @@ namespace LuminaryMaze
         float dodgeReadyAt;
 
         public bool IsDodging => dodgeTimer > 0f;
+        public float MotionAmount => Mathf.Clamp01(smoothedMove.magnitude);
 
         void Awake()
         {
