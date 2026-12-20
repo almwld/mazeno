@@ -43,7 +43,7 @@ namespace LuminaryMaze
         {
             Score = 0;
             Gems = 0;
-            TimeLeft = roundSeconds;
+            TimeLeft = RoundDuration;
             SetState(RunState.Playing);
         }
 
