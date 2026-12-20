@@ -20,7 +20,9 @@ namespace LuminaryMaze.EditorTools
             EditorApplication.delayCall += () =>
             {
                 if (SessionState.GetBool("LuminaryMazeBootstrapDone", false)) return;
-                if (!Directory.Exists("ThirdParty/SourceRepositories")) return;
+                bool vegetationReady = Directory.Exists("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets");
+                bool openKitReady = Directory.Exists("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets");
+                if (!vegetationReady && !openKitReady) return;
                 SessionState.SetBool("LuminaryMazeBootstrapDone", true);
                 ImportAndAssemble();
             };
