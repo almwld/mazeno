@@ -8,7 +8,7 @@ namespace LuminaryMaze
         public TMP_Text timerText, scoreText, gemText, stageText, chaseText, objectiveText, bestText, stateText, touchGuide;
         public GuardianChase guardian;
         public Transform player;
-        public RectTransform minimapRect;
+        public RectTransform minimapRect, scorePanel, timerPanel, gemPanel;
 
         int layoutWidth;
         int layoutHeight;
@@ -25,7 +25,7 @@ namespace LuminaryMaze
             ApplyLayout();
         }
 
-        void OnDisable()
+        void Start()\n        {\n            ApplyLayout();\n            Refresh();\n        }\n\n        void OnDisable()
         {
             if (GameManager.Instance == null) return;
             GameManager.Instance.Changed -= Refresh;
@@ -51,7 +51,7 @@ namespace LuminaryMaze
             layoutWidth = Screen.width;
             layoutHeight = Screen.height;
 
-            Place(scoreText, new Vector2(.12f, .94f), new Vector2(250f, 62f), 28f);
+            PlacePanel(scorePanel, new Vector2(.12f, .94f), new Vector2(250f, 62f));\n            PlacePanel(timerPanel, new Vector2(.5f, .94f), new Vector2(190f, 72f));\n            PlacePanel(gemPanel, new Vector2(.78f, .94f), new Vector2(250f, 62f));\n\n            Place(scoreText, new Vector2(.12f, .94f), new Vector2(250f, 62f), 28f);
             Place(timerText, new Vector2(.5f, .94f), new Vector2(190f, 72f), 48f);
             Place(gemText, new Vector2(.78f, .94f), new Vector2(250f, 62f), 26f);
             Place(stageText, new Vector2(.5f, .855f), new Vector2(240f, 46f), 21f);
@@ -71,6 +71,15 @@ namespace LuminaryMaze
 
             // The buttons carry their own labels; remove the old full-width instruction strip.
             if (touchGuide) touchGuide.gameObject.SetActive(false);
+        }
+
+        static void PlacePanel(RectTransform rect, Vector2 anchor, Vector2 size)
+        {
+            if (!rect) return;
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = size;
         }
 
         static void Place(TMP_Text text, Vector2 anchor, Vector2 size, float fontSize)
