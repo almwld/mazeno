@@ -408,6 +408,7 @@ namespace LuminaryMaze.EditorTools
                 label.enableAutoSizing = true;
                 label.fontSizeMin = Mathf.Max(16, fontSize * .65f);
                 label.fontSizeMax = fontSize;
+                label.raycastTarget = false;
                 return label;
             }
             Button AddOverlayButton(string name, string caption, Transform parent, Vector2 anchor,
@@ -416,6 +417,7 @@ namespace LuminaryMaze.EditorTools
                 var buttonRect = AddOverlayPanel(name, parent, anchor, size, color);
                 var button = buttonRect.gameObject.AddComponent<Button>();
                 button.targetGraphic = buttonRect.GetComponent<Image>();
+                button.targetGraphic.raycastTarget = true;
                 var colors = button.colors;
                 colors.normalColor = color;
                 colors.highlightedColor = Color.Lerp(color, Color.white, .18f);
