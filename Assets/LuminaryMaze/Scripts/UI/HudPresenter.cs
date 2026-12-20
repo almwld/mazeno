@@ -187,7 +187,17 @@ namespace LuminaryMaze
             if (resultRoot) resultRoot.SetActive(state == RunState.Won || state == RunState.Lost);
 
             if (resultTitle)
+            {
                 resultTitle.text = state == RunState.Won ? "MAZE CONQUERED" : "THE GUARDIAN FOUND YOU";
+                resultTitle.color = state == RunState.Won
+                    ? new Color(.42f, 1f, .86f)
+                    : new Color(1f, .38f, .34f);
+            }
+            if (retryButton)
+            {
+                var retryLabel = retryButton.GetComponentInChildren<TMP_Text>();
+                if (retryLabel) retryLabel.text = state == RunState.Won ? "NEXT STAGE" : "TRY AGAIN";
+            }
             if (resultSummary && GameManager.Instance != null)
             {
                 var game = GameManager.Instance;
