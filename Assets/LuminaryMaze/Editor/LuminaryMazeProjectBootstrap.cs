@@ -106,32 +106,53 @@ namespace LuminaryMaze.EditorTools
 
         static void EnsureUrpAsset()
         {
-            if (GraphicsSettings.defaultRenderPipeline != null) return;
             Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
             const string rendererPath = "Assets/LuminaryMaze/Settings/LuminaryRenderer.asset";
             const string pipelinePath = "Assets/LuminaryMaze/Settings/LuminaryURP.asset";
-            if (AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath) != null) AssetDatabase.DeleteAsset(rendererPath);
-            if (AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath) != null) AssetDatabase.DeleteAsset(pipelinePath);
-            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-            AssetDatabase.CreateAsset(renderer, rendererPath);
-            var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
-            var serialized = new SerializedObject(pipeline);
-            var renderers = serialized.FindProperty("m_RendererDataList");
-            if (renderers != null)
+            var pipeline = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+            if (!pipeline)
             {
-                renderers.arraySize = 1;
-                renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+                if (!renderer)
+                {
+                    renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    AssetDatabase.CreateAsset(renderer, rendererPath);
+                }
+                pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+                if (!pipeline)
+                {
+                    pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+                    AssetDatabase.CreateAsset(pipeline, pipelinePath);
+                }
+                var setup = new SerializedObject(pipeline);
+                var renderers = setup.FindProperty("m_RendererDataList");
+                if (renderers != null)
+                {
+                    renderers.arraySize = 1;
+                    renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+                }
+                var defaultIndex = setup.FindProperty("m_DefaultRendererIndex");
+                if (defaultIndex != null) defaultIndex.intValue = 0;
+                setup.ApplyModifiedPropertiesWithoutUndo();
             }
-            var defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
-            if (defaultIndex != null) defaultIndex.intValue = 0;
+
+            // A restrained URP profile keeps the lantern and guardian readable on mobile GPUs.
+            var serialized = new SerializedObject(pipeline);
             var scale = serialized.FindProperty("m_RenderScale");
-            if (scale != null) scale.floatValue = .9f;
+            if (scale != null) scale.floatValue = .85f;
             var hdr = serialized.FindProperty("m_SupportsHDR");
-            if (hdr != null) hdr.boolValue = true;
+            if (hdr != null) hdr.boolValue = false;
             var shadowDistance = serialized.FindProperty("m_ShadowDistance");
-            if (shadowDistance != null) shadowDistance.floatValue = 42f;
+            if (shadowDistance != null) shadowDistance.floatValue = 24f;
+            var softShadows = serialized.FindProperty("m_SoftShadowsSupported");
+            if (softShadows != null) softShadows.boolValue = false;
+            var additionalShadows = serialized.FindProperty("m_AdditionalLightShadowsSupported");
+            if (additionalShadows != null) additionalShadows.boolValue = false;
+            var additionalLimit = serialized.FindProperty("m_AdditionalLightsPerObjectLimit");
+            if (additionalLimit != null) additionalLimit.intValue = 2;
+            var msaa = serialized.FindProperty("m_MSAA");
+            if (msaa != null) msaa.intValue = 2;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.CreateAsset(pipeline, pipelinePath);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
             AssetDatabase.SaveAssets();
@@ -401,6 +422,7 @@ namespace LuminaryMaze.EditorTools
 
             var systems = new GameObject("GameSystems");
             systems.AddComponent<GameManager>();
+            systems.AddComponent<MobilePerformanceProfile>();
             systems.AddComponent<TouchInput>();
             systems.AddComponent<AutoStartRun>();
             var bridgeObject = new GameObject("FlutterGameBridge");
