@@ -439,8 +439,10 @@ namespace LuminaryMaze.EditorTools
                 new Vector2(.5f,.43f),new Vector2(900f,70f),27,new Color(.72f,.84f,.96f));
             hud.startButton = AddOverlayButton("StartButton","ENTER THE MAZE",menuCard,
                 new Vector2(.5f,.25f),new Vector2(460f,100f),new Color(.04f,.48f,.68f,1f));
+            hud.titleStats = AddOverlayText("TitleStats","BEST SCORE  0    •    STAGE  1",menuCard,
+                new Vector2(.5f,.145f),new Vector2(850f,42f),19,new Color(.65f,.82f,.94f));
             AddOverlayText("TitleFooter","COLLECT THE AETHER GEMS  •  UNLOCK THE EXIT  •  SURVIVE",menuCard,
-                new Vector2(.5f,.09f),new Vector2(900f,46f),18,new Color(.5f,.67f,.8f));
+                new Vector2(.5f,.065f),new Vector2(900f,38f),16,new Color(.5f,.67f,.8f));
             hud.menuRoot = menuRoot;
             menuRoot.SetActive(true);
 
@@ -454,9 +456,9 @@ namespace LuminaryMaze.EditorTools
             hud.resultSummary = AddOverlayText("ResultsSummary","",resultCard,new Vector2(.5f,.44f),
                 new Vector2(900f,110f),26,new Color(.72f,.84f,.96f));
             hud.retryButton = AddOverlayButton("RetryButton","PLAY AGAIN",resultCard,
-                new Vector2(.34f,.2f),new Vector2(380f,88f),new Color(.04f,.48f,.68f,1f));
+                new Vector2(.32f,.2f),new Vector2(380f,88f),new Color(.04f,.48f,.68f,1f));
             hud.menuButton = AddOverlayButton("MenuButton","TITLE SCREEN",resultCard,
-                new Vector2(.68f,.2f),new Vector2(340f,88f),new Color(.18f,.25f,.38f,1f));
+                new Vector2(.69f,.2f),new Vector2(340f,88f),new Color(.18f,.25f,.38f,1f));
             hud.resultRoot = resultRoot;
             resultRoot.SetActive(false);
 
