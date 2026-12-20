@@ -265,7 +265,7 @@ namespace LuminaryMaze.EditorTools
             var lamp = hand.AddComponent<Light>(); lamp.type = LightType.Point; lamp.color = new Color(1f,.55f,.25f); lamp.range = 7f; lamp.intensity = 2.2f;
 
             var enemy = monster ? (GameObject)PrefabUtility.InstantiatePrefab(monster) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(18f,.1f,18f);
+            enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(maze.width * maze.cellSize - maze.cellSize * .5f,.1f,maze.height * maze.cellSize - maze.cellSize * .5f);
             foreach (var col in enemy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
             var chase = enemy.GetComponent<GuardianChase>(); chase.player = player.transform; chase.maze = maze; chase.detectRange = 5f;
