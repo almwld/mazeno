@@ -61,26 +61,11 @@ namespace LuminaryMaze
 
         void SpawnUnlockBurst()
         {
-            var burstObject = new GameObject("PortalUnlockBurst");
-            burstObject.transform.position = transform.position + Vector3.up * 1.2f;
-            var particles = burstObject.AddComponent<ParticleSystem>();
-            var main = particles.main;
-            main.duration = .8f;
-            main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.45f, .95f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.06f, .16f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.25f, 1f, .9f), new Color(.45f, .7f, 1f));
-            main.gravityModifier = -.25f;
-            var emission = particles.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 42) });
-            var shape = particles.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle;
-            shape.radius = .8f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-            particles.Play();
-            Destroy(burstObject, 2f);
+            TransientParticleBurst.Spawn(transform.position + Vector3.up * 1.2f,
+                new Color(.25f, 1f, .9f), new Color(.45f, .7f, 1f), 42,
+                .8f, new Vector2(.45f, .95f), new Vector2(1.8f, 4.2f),
+                new Vector2(.06f, .16f), -.25f,
+                ParticleSystemShapeType.Circle, .8f, new Vector3(90f, 0f, 0f));
         }
 
         void SetGlow(Color color)
