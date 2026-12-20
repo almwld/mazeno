@@ -12,12 +12,19 @@ namespace LuminaryMaze
         public float dodgeSpeed = 10f;
         public float dodgeDuration = .22f;
         public float dodgeCooldown = .75f;
+        [Range(.02f,.3f)] public float inputSmoothing = .075f;
+        [Range(.05f,.3f)] public float jumpBufferDuration = .14f;
+        [Range(.05f,.25f)] public float coyoteTime = .12f;
         public Transform lantern;
 
         CharacterController cc;
         Vector3 vertical;
         Vector3 dodgeDirection;
         bool jumpQueued;
+        Vector2 smoothedMove;
+        Vector2 moveVelocity;
+        float jumpBufferUntil = -1f;
+        float lastGroundedAt = -10f;
         float dodgeTimer;
         float dodgeReadyAt;
 
