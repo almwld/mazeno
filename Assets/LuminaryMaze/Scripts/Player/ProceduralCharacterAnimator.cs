@@ -43,8 +43,8 @@ namespace LuminaryMaze
                 GameManager.Instance.State == RunState.Playing;
             bool guardianActive = guardian && GameManager.Instance &&
                 GameManager.Instance.State == RunState.Playing;
-            float movement = playerActive ? Mathf.Clamp01(runner.IsDodging ? 1f : runner.moveSpeed / 7f) :
-                guardianActive ? Mathf.Clamp01(guardian.speed / 5f) : 0f;
+            float movement = playerActive ? Mathf.Clamp01(runner.IsDodging ? 1f : runner.MotionAmount) :
+                guardianActive ? (guardian.IsChasing ? 1f : .08f) : 0f;
             bool moving = movement > .05f;
             phase += Time.deltaTime * (moving ? strideSpeed * (1f + movement) : 2f);
 
