@@ -25,7 +25,13 @@ namespace LuminaryMaze
             ApplyLayout();
         }
 
-        void Start()\n        {\n            ApplyLayout();\n            Refresh();\n        }\n\n        void OnDisable()
+        void Start()
+        {
+            ApplyLayout();
+            Refresh();
+        }
+
+        void OnDisable()
         {
             if (GameManager.Instance == null) return;
             GameManager.Instance.Changed -= Refresh;
@@ -51,7 +57,11 @@ namespace LuminaryMaze
             layoutWidth = Screen.width;
             layoutHeight = Screen.height;
 
-            PlacePanel(scorePanel, new Vector2(.12f, .94f), new Vector2(250f, 62f));\n            PlacePanel(timerPanel, new Vector2(.5f, .94f), new Vector2(190f, 72f));\n            PlacePanel(gemPanel, new Vector2(.78f, .94f), new Vector2(250f, 62f));\n\n            Place(scoreText, new Vector2(.12f, .94f), new Vector2(250f, 62f), 28f);
+            PlacePanel(scorePanel, new Vector2(.12f, .94f), new Vector2(250f, 62f));
+            PlacePanel(timerPanel, new Vector2(.5f, .94f), new Vector2(190f, 72f));
+            PlacePanel(gemPanel, new Vector2(.78f, .94f), new Vector2(250f, 62f));
+
+            Place(scoreText, new Vector2(.12f, .94f), new Vector2(250f, 62f), 28f);
             Place(timerText, new Vector2(.5f, .94f), new Vector2(190f, 72f), 48f);
             Place(gemText, new Vector2(.78f, .94f), new Vector2(250f, 62f), 26f);
             Place(stageText, new Vector2(.5f, .855f), new Vector2(240f, 46f), 21f);
