@@ -23,8 +23,8 @@ namespace LuminaryMaze.EditorTools
                 bool vegetationReady = Directory.Exists("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets");
                 bool openKitReady = Directory.Exists("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets");
                 if (!vegetationReady && !openKitReady) return;
-                SessionState.SetBool("LuminaryMazeBootstrapDone", true);
                 ImportAndAssemble();
+                SessionState.SetBool("LuminaryMazeBootstrapDone", true);
             };
         }
 
@@ -274,7 +274,7 @@ namespace LuminaryMaze.EditorTools
 
             var canvasGo = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080,1920);
+            var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
             var hud = canvasGo.AddComponent<HudPresenter>();
             TMP_Text AddText(string name, string value, Vector2 anchor, Vector2 size, int fontSize)
             {
@@ -309,8 +309,8 @@ namespace LuminaryMaze.EditorTools
             var mapObject = new GameObject("Minimap", typeof(RectTransform), typeof(RawImage));
             mapObject.transform.SetParent(canvasGo.transform,false);
             var mapRect = mapObject.GetComponent<RectTransform>();
-            mapRect.anchorMin = new Vector2(.83f,.66f); mapRect.anchorMax = new Vector2(.98f,.83f);
-            mapRect.pivot = new Vector2(1f,1f); mapRect.anchoredPosition = Vector2.zero; mapRect.sizeDelta = new Vector2(220,220);
+            mapRect.anchorMin = new Vector2(.96f,.82f); mapRect.anchorMax = new Vector2(.96f,.82f);
+            mapRect.pivot = new Vector2(1f,1f); mapRect.anchoredPosition = new Vector2(-24f,-24f); mapRect.sizeDelta = new Vector2(220,220);
             mapObject.GetComponent<RawImage>().texture = mapTexture;
 
             var sunGo = new GameObject("Twilight Moonlight"); var sun = sunGo.AddComponent<Light>(); sun.type=LightType.Directional; sun.color=new Color(.48f,.55f,1f); sun.intensity=.75f; sun.shadows=LightShadows.Soft; sunGo.transform.rotation=Quaternion.Euler(45,-35,0);
