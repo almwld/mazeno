@@ -1,6 +1,11 @@
 name: Download Unity 6.7 LTS Editor
 
 on:
+  push:
+    branches:
+      - feat/luminary-maze-unity-core
+    paths:
+      - .github/workflows/download-unity-editor.yml
   workflow_dispatch:
     inputs:
       include_android:
@@ -35,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${{ inputs.include_android }}" == "true" ]]; then
+          if [[ "${{ github.event_name == 'push' || inputs.include_android }}" == "true" ]]; then
             unity install 6000.6.12f1 -m android android-sdk-ndk-tools android-open-jdk
           else
             unity install 6000.6.12f1
