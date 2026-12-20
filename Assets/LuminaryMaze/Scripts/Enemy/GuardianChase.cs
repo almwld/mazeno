@@ -15,7 +15,13 @@ namespace LuminaryMaze
         public AudioSource warning;
 
         float repath;
+        RunnerController runner;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
+
+        void Awake()
+        {
+            if (player) runner = player.GetComponent<RunnerController>();
+        }
 
         void Update()
         {
@@ -57,7 +63,9 @@ namespace LuminaryMaze
                 transform.position += direction.normalized * speed * Time.deltaTime;
             }
 
-            if (distance < catchDistance) GameManager.Instance.End(false);
+            // A well-timed lateral dodge grants a brief escape window through the guardian.
+            if (distance < catchDistance && (runner == null || !runner.IsDodging))
+                GameManager.Instance.End(false);
         }
 
         void SetAlert(bool active)
