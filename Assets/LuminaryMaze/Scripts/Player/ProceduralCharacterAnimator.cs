@@ -52,6 +52,7 @@ namespace LuminaryMaze
             bool airborne = playerActive && !grounded;
             bool dodging = playerActive && runner.IsDodging;
             bool guardianAttack = guardianActive && guardian.IsAttacking;
+            bool guardianSearching = guardianActive && guardian.IsSearching;
             float attackProgress = guardianAttack ? guardian.AttackProgress : 0f;
 
             if (playerActive && grounded && !wasGrounded)
@@ -71,12 +72,12 @@ namespace LuminaryMaze
                 SetBone(rightLeg, Quaternion.Euler(airborne ? -24f * jumpTuck : -swing, 0f, 0f));
             if (leftArm)
                 SetBone(leftArm, Quaternion.Euler(
-                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : -swing * .8f,
-                    0f, dodging ? -24f : guardianAttack ? -12f : -idle));
+                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : guardianSearching ? -swing * .45f - 12f : -swing * .8f,
+                    0f, dodging ? -24f : guardianAttack ? -12f : guardianSearching ? -18f : -idle));
             if (rightArm)
                 SetBone(rightArm, Quaternion.Euler(
-                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : swing * .8f,
-                    0f, dodging ? 24f : guardianAttack ? 12f : idle));
+                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : guardianSearching ? swing * .45f - 12f : swing * .8f,
+                    0f, dodging ? 24f : guardianAttack ? 12f : guardianSearching ? 18f : idle));
 
             if (torso)
             {
@@ -84,7 +85,7 @@ namespace LuminaryMaze
                 if (guardianAttack) pitch = Mathf.Lerp(-16f, 24f, attackProgress);
                 if (dodging) pitch = -13f;
                 else if (moving && !airborne) pitch += 4f;
-                float roll = dodging ? -10f : guardianAttack ? Mathf.Lerp(0f, 5f, attackProgress) : Mathf.Sin(phase) * (moving ? 2.5f : 0f);
+                float roll = dodging ? -10f : guardianAttack ? Mathf.Lerp(0f, 5f, attackProgress) : guardianSearching ? Mathf.Sin(phase * .7f) * 5f : Mathf.Sin(phase) * (moving ? 2.5f : 0f);
                 torso.localRotation = Quaternion.Slerp(torso.localRotation,
                     torsoRotation * Quaternion.Euler(pitch, 0f, roll),
                     1f - Mathf.Exp(-12f * Time.deltaTime));
@@ -92,9 +93,10 @@ namespace LuminaryMaze
             if (head)
             {
                 float lookDown = airborne && runner.VerticalSpeed < 0f ? 5f : 0f;
+                float searchScan = guardianSearching ? Mathf.Sin(phase * .8f) * 22f : 0f;
                 head.localRotation = Quaternion.Slerp(head.localRotation,
                     headRotation * Quaternion.Euler(idle * .45f + lookDown,
-                        Mathf.Sin(phase * .35f) * 3f, 0f),
+                        searchScan + Mathf.Sin(phase * .35f) * 3f, 0f),
                     1f - Mathf.Exp(-7f * Time.deltaTime));
             }
             if (root)
