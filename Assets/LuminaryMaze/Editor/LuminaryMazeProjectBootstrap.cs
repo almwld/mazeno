@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 using TMPro;
 
@@ -27,6 +29,7 @@ namespace LuminaryMaze.EditorTools
         [MenuItem("Luminary Maze/Import art and assemble playable scene")]
         public static void ImportAndAssemble()
         {
+            EnsureUrpAsset();
             Directory.CreateDirectory("Assets/LuminaryMaze/Art/Imported");
             CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets/GarammStudio/Stylized",
                 "Assets/LuminaryMaze/Art/Imported/StylizedVegetation");
@@ -70,6 +73,31 @@ namespace LuminaryMaze.EditorTools
                 if (prefab) return prefab;
             }
             return null;
+        }
+
+        static void EnsureUrpAsset()
+        {
+            if (GraphicsSettings.defaultRenderPipeline != null) return;
+            Directory.CreateDirectory("Assets/LuminaryMaze/Settings");
+            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(renderer, "Assets/LuminaryMaze/Settings/LuminaryRenderer.asset");
+            var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            var serialized = new SerializedObject(pipeline);
+            var renderers = serialized.FindProperty("m_RendererDataList");
+            if (renderers != null)
+            {
+                renderers.arraySize = 1;
+                renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            }
+            var defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
+            if (defaultIndex != null) defaultIndex.intValue = 0;
+            var scale = serialized.FindProperty("m_RenderScale");
+            if (scale != null) scale.floatValue = .9f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(pipeline, "Assets/LuminaryMaze/Settings/LuminaryURP.asset");
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            AssetDatabase.SaveAssets();
         }
 
         static Material MakeMaterial(string name, Color color, float emission = 0f)
