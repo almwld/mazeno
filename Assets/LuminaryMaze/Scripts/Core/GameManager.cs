@@ -10,7 +10,8 @@ namespace LuminaryMaze
         public static GameManager Instance { get; private set; }
         [SerializeField] float roundSeconds = 60f;
         public RunState State { get; private set; } = RunState.Menu;
-        public float TimeLeft { get; private set; }\n        public float RoundDuration => Mathf.Max(35f, roundSeconds - Mathf.Max(0, Stage - 1) * 2f);
+        public float TimeLeft { get; private set; }
+        public float RoundDuration => Mathf.Max(35f, roundSeconds - Mathf.Max(0, Stage - 1) * 2f);
         public int Score { get; private set; }
         public int Gems { get; private set; }
         public int GemTarget { get; private set; }
