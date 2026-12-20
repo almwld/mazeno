@@ -30,6 +30,7 @@ namespace LuminaryMaze
             Instance = this;
             Stage = Mathf.Max(1, PlayerPrefs.GetInt(StageKey, 1));
             TimeLeft = RoundDuration;
+            Time.timeScale = 0f;
         }
 
         void Update()
