@@ -21,6 +21,8 @@ namespace LuminaryMaze
         float dodgeTimer;
         float dodgeReadyAt;
 
+        public bool IsDodging => dodgeTimer > 0f;
+
         void Awake() { cc = GetComponent<CharacterController>(); }
 
         void Update()
@@ -30,12 +32,15 @@ namespace LuminaryMaze
             float h = Input.GetAxisRaw("Horizontal");
             float v = Input.GetAxisRaw("Vertical");
             bool dodgeRequested = Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift);
+            float touchDodgeSide = 1f;
             if (TouchInput.Instance != null)
             {
                 h += TouchInput.Instance.Move.x;
                 v += TouchInput.Instance.Move.y;
                 jumpQueued |= TouchInput.Instance.ConsumeJump();
-                dodgeRequested |= TouchInput.Instance.ConsumeDodge();
+                bool touchDodge = TouchInput.Instance.ConsumeDodge();
+                dodgeRequested |= touchDodge;
+                if (touchDodge) touchDodgeSide = TouchInput.Instance.ConsumeDodgeSide();
             }
 
             Vector3 move = transform.forward * Mathf.Max(0f, v) + transform.right * h;
@@ -48,7 +53,9 @@ namespace LuminaryMaze
 
             if (dodgeRequested && Time.time >= dodgeReadyAt)
             {
-                float side = Mathf.Abs(h) > .1f ? Mathf.Sign(h) : 1f;
+                float side = TouchInput.Instance != null
+                    ? touchDodgeSide
+                    : Mathf.Abs(h) > .1f ? Mathf.Sign(h) : 1f;
                 dodgeDirection = transform.right * side;
                 dodgeTimer = dodgeDuration;
                 dodgeReadyAt = Time.time + dodgeCooldown;
@@ -60,10 +67,10 @@ namespace LuminaryMaze
             vertical.y += gravity * Time.deltaTime;
 
             Vector3 horizontal = move.normalized * moveSpeed;
-            if (dodgeTimer > 0f)
+            if (IsDodging)
             {
                 horizontal = dodgeDirection * dodgeSpeed;
-                dodgeTimer -= Time.deltaTime;
+                dodgeTimer = Mathf.Max(0f, dodgeTimer - Time.deltaTime);
             }
             cc.Move((horizontal + vertical) * Time.deltaTime);
         }
