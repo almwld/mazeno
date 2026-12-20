@@ -28,6 +28,8 @@ namespace LuminaryMaze
         Vector2Int lastKnownCell;
         bool hasLastKnownCell;
         readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
+        static readonly Vector2Int[] CardinalDirections =
+            { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
         public bool IsChasing { get; private set; }
         public bool IsAttacking { get; private set; }
         public float AttackProgress => IsAttacking ? 1f - Mathf.Clamp01(attackWindup / .62f) : 0f;
@@ -141,6 +143,8 @@ namespace LuminaryMaze
                 if (!IsAttacking) attackWindup = .62f;
                 IsAttacking = true;
                 attackWindup = Mathf.Max(0f, attackWindup - Time.deltaTime);
+                if (hornGlow) hornGlow.intensity = hornBaseIntensity * Mathf.Lerp(1.8f, 3f, AttackProgress);
+                if (warning) warning.pitch = Mathf.Lerp(1.18f, 1.42f, AttackProgress);
                 if (attackWindup <= 0f)
                 {
                     IsAttacking = false;
@@ -196,7 +200,7 @@ namespace LuminaryMaze
             {
                 var cell = queue.Dequeue();
                 if (cell == goal) break;
-                foreach (var direction in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+                foreach (var direction in CardinalDirections)
                 {
                     var next = cell + direction;
                     if (maze.CanMove(cell, next) && !cameFrom.ContainsKey(next))
