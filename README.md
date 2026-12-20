@@ -51,4 +51,16 @@ The project uses OpenKit3D HeroRig and monster prefabs where available, plus Sty
 
 The project is configured for Android ARM64, IL2CPP and Landscape orientation. The generated Main scene is added to Build Settings automatically. Set the application signing configuration before publishing.
 
-The repository contains Unity source and an editor scene assembler, not a prebuilt APK. Scene and asset import are materialized by Unity Editor; Android output must be produced from an installed Unity 6.7 LTS environment.
+### Build separate APKs by CPU architecture
+
+1. Open the project in Unity 6.7 LTS with Android Build Support, SDK & NDK Tools, and OpenJDK installed.
+2. Wait for the editor bootstrap to finish and confirm that `Assets/LuminaryMaze/Scenes/Main.unity` is enabled in Build Settings.
+3. Select **Luminary Maze → Build Android → Split APKs (ARM64 + ARMv7)**.
+4. Choose an output folder. Unity builds two independently installable files:
+   - `LuminaryMaze-arm64-v8a.apk` — 64-bit ARM devices.
+   - `LuminaryMaze-armeabi-v7a.apk` — 32-bit ARM devices.
+5. The build tool restores the project's previous Android architecture selection after both builds.
+
+This is per-ABI APK output (two APK files), not an Android App Bundle or Play Store dynamic-feature split. Each APK contains only its selected CPU architecture. The SVG master icon is at `Assets/LuminaryMaze/Art/Brand/LuminaryMaze-AppIcon.svg`; Android adaptive and legacy vector launcher resources are supplied under `Assets/Plugins/Android/res`.
+
+The repository contains Unity source and an editor scene assembler, not prebuilt APKs. Android output must be produced from an installed and licensed Unity 6.7 LTS environment.
