@@ -11,6 +11,7 @@ namespace LuminaryMaze
         public float joystickRadius = 100f;
         bool jump;
         bool dodge;
+        float dodgeSide = 1f;
         int moveFinger = -1;
         Vector2 moveOrigin;
         int actionFinger = -1;
@@ -29,6 +30,13 @@ namespace LuminaryMaze
         {
             bool value = dodge;
             dodge = false;
+            return value;
+        }
+
+        public float ConsumeDodgeSide()
+        {
+            float value = dodgeSide;
+            dodgeSide = 1f;
             return value;
         }
 
@@ -88,7 +96,11 @@ namespace LuminaryMaze
                     else if (touch.fingerId == actionFinger && touch.phase == TouchPhase.Ended)
                     {
                         float swipe = touch.position.x - actionOrigin.x;
-                        if (Mathf.Abs(swipe) > 75f) dodge = true;
+                        if (Mathf.Abs(swipe) > 75f)
+                        {
+                            dodgeSide = Mathf.Sign(swipe);
+                            dodge = true;
+                        }
                         else jump = true;
                         actionFinger = -1;
                     }
