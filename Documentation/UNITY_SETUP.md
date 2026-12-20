@@ -31,7 +31,9 @@ Run the operation manually from **Luminary Maze → Import art and assemble play
 - `TwilightGuardian`: imported monster prefab and GuardianChase.
 - `GameSystems`: GameManager, TouchInput and AutoStartRun.
 - `Main Camera`: FollowCamera with Environment/Default obstruction mask.
-- `HUD`: timer, score, gems, stage, best score, chase warning and mobile hints.
+- `HUD`: timer, score, gems, stage, best score, chase warning, mobile hints, pause/end overlays and full-maze minimap.
+- Global URP Volume: Bloom, color adjustment and subtle vignette.
+- Guardian: emissive horn warning light and spatial pulse audio while chasing.
 
 ## Runtime behavior
 
