@@ -24,6 +24,7 @@ namespace LuminaryMaze
             viewCamera = GetComponent<Camera>();
             if (viewCamera) baseFov = viewCamera.fieldOfView;
             if (target) runner = target.GetComponent<RunnerController>();
+            if (!guardian) guardian = FindFirstObjectByType<GuardianChase>();
         }
 
         void LateUpdate()
