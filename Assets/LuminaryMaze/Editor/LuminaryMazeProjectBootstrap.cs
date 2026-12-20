@@ -32,6 +32,7 @@ namespace LuminaryMaze.EditorTools
         public static void ImportAndAssemble()
         {
             EnsureUrpAsset();
+            ConfigurePlayerSettings();
             Directory.CreateDirectory("Assets/LuminaryMaze/Art/Imported");
             CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/Stylized Vegetation/Assets/GarammStudio/Stylized",
                 "Assets/LuminaryMaze/Art/Imported/StylizedVegetation");
@@ -75,6 +76,16 @@ namespace LuminaryMaze.EditorTools
                 if (prefab) return prefab;
             }
             return null;
+        }
+
+        static void ConfigurePlayerSettings()
+        {
+            PlayerSettings.productName = "Luminary Maze";
+            PlayerSettings.companyName = "almwld";
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.almwld.luminarymaze");
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         }
 
         static void EnsureUrpAsset()
