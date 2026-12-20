@@ -51,6 +51,8 @@ namespace LuminaryMaze
             bool grounded = !playerActive || runner.IsGrounded;
             bool airborne = playerActive && !grounded;
             bool dodging = playerActive && runner.IsDodging;
+            bool guardianAttack = guardianActive && guardian.IsAttacking;
+            float attackProgress = guardianAttack ? guardian.AttackProgress : 0f;
 
             if (playerActive && grounded && !wasGrounded)
                 landingPulse = 1f;
@@ -69,19 +71,20 @@ namespace LuminaryMaze
                 SetBone(rightLeg, Quaternion.Euler(airborne ? -24f * jumpTuck : -swing, 0f, 0f));
             if (leftArm)
                 SetBone(leftArm, Quaternion.Euler(
-                    airborne ? -42f * jumpTuck : dodging ? -18f : -swing * .8f,
-                    0f, dodging ? -24f : -idle));
+                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : -swing * .8f,
+                    0f, dodging ? -24f : guardianAttack ? -12f : -idle));
             if (rightArm)
                 SetBone(rightArm, Quaternion.Euler(
-                    airborne ? -42f * jumpTuck : dodging ? -18f : swing * .8f,
-                    0f, dodging ? 24f : idle));
+                    airborne ? -42f * jumpTuck : dodging ? -18f : guardianAttack ? Mathf.Lerp(-72f, 58f, attackProgress) : swing * .8f,
+                    0f, dodging ? 24f : guardianAttack ? 12f : idle));
 
             if (torso)
             {
                 float pitch = airborne ? -8f * jumpTuck : landingBend;
+                if (guardianAttack) pitch = Mathf.Lerp(-16f, 24f, attackProgress);
                 if (dodging) pitch = -13f;
                 else if (moving && !airborne) pitch += 4f;
-                float roll = dodging ? -10f : Mathf.Sin(phase) * (moving ? 2.5f : 0f);
+                float roll = dodging ? -10f : guardianAttack ? Mathf.Lerp(0f, 5f, attackProgress) : Mathf.Sin(phase) * (moving ? 2.5f : 0f);
                 torso.localRotation = Quaternion.Slerp(torso.localRotation,
                     torsoRotation * Quaternion.Euler(pitch, 0f, roll),
                     1f - Mathf.Exp(-12f * Time.deltaTime));
