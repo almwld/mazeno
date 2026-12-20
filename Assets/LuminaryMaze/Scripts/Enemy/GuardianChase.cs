@@ -133,6 +133,7 @@ namespace LuminaryMaze
             if (path.Count > 0)
             {
                 Vector3 waypoint = maze.CellWorld(path.Peek());
+                waypoint.y = transform.position.y;
                 Vector3 direction = waypoint - transform.position;
                 direction.y = 0f;
                 if (direction.sqrMagnitude <= .1225f)
@@ -149,13 +150,15 @@ namespace LuminaryMaze
             }
             else if (detected)
             {
-                Vector3 direction = player.position - transform.position;
+                Vector3 target = player.position;
+                target.y = transform.position.y;
+                Vector3 direction = target - transform.position;
                 direction.y = 0f;
                 if (direction.sqrMagnitude > .1225f)
                 {
                     transform.rotation = Quaternion.Slerp(transform.rotation,
                         Quaternion.LookRotation(direction), 8f * Time.deltaTime);
-                    transform.position = Vector3.MoveTowards(transform.position, player.position,
+                    transform.position = Vector3.MoveTowards(transform.position, target,
                         speed * Time.deltaTime);
                 }
             }
