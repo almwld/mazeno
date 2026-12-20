@@ -1,15 +1,110 @@
 using UnityEngine;
 using System.Collections.Generic;
-namespace LuminaryMaze {
- public sealed class GuardianChase:MonoBehaviour {
-  public Transform player;public MazeGenerator maze;public float detectRange=5f,speed=3.4f,repathSeconds=.35f,catchDistance=1.15f;public Light hornGlow;public AudioSource warning;
-  float repath;readonly Queue<Vector2Int> path=new Queue<Vector2Int>();Vector2Int lastTarget;
-  void Update(){if(!player||!maze||GameManager.Instance==null||GameManager.Instance.State!=RunState.Playing)return;float d=Vector3.Distance(transform.position,player.position);bool chase=d<=detectRange;if(hornGlow)hornGlow.enabled=chase;if(chase&&warning&&!warning.isPlaying)warning.Play();if(!chase){path.Clear();return;}
-   repath-=Time.deltaTime;if(repath<=0){BuildPath(WorldCell(transform.position),WorldCell(player.position));repath=repathSeconds;}
-   if(path.Count>0){Vector3 p=maze.CellWorld(path.Peek());Vector3 flat=p-transform.position;flat.y=0;if(flat.magnitude<.35f)path.Dequeue();else{transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(flat),8*Time.deltaTime);transform.position+=flat.normalized*speed*Time.deltaTime;}}
-   if(d<catchDistance)GameManager.Instance.End(false);
-  }
-  Vector2Int WorldCell(Vector3 p)=>new Vector2Int(Mathf.Clamp(Mathf.FloorToInt((p.x-maze.transform.position.x)/maze.cellSize),0,maze.width-1),Mathf.Clamp(Mathf.FloorToInt((p.z-maze.transform.position.z)/maze.cellSize),0,maze.height-1));
-  void BuildPath(Vector2Int start,Vector2Int goal){path.Clear();var q=new Queue<Vector2Int>();var came=new Dictionary<Vector2Int,Vector2Int>();q.Enqueue(start);came[start]=start;while(q.Count>0){var c=q.Dequeue();if(c==goal)break;foreach(var dir in new[]{Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left}){var n=c+dir;if(maze.CanMove(c,n)&&!came.ContainsKey(n)){came[n]=c;q.Enqueue(n);}}}if(!came.ContainsKey(goal))return;var rev=new List<Vector2Int>();var cur=goal;while(cur!=start){rev.Add(cur);cur=came[cur];}rev.Reverse();foreach(var c in rev)path.Enqueue(c);}
- }
+
+namespace LuminaryMaze
+{
+    public sealed class GuardianChase : MonoBehaviour
+    {
+        public Transform player;
+        public MazeGenerator maze;
+        public float detectRange = 5f;
+        public float speed = 3.4f;
+        public float repathSeconds = .35f;
+        public float catchDistance = 1.15f;
+        public Light hornGlow;
+        public AudioSource warning;
+
+        float repath;
+        readonly Queue<Vector2Int> path = new Queue<Vector2Int>();
+
+        void Update()
+        {
+            if (!player || !maze || GameManager.Instance == null ||
+                GameManager.Instance.State != RunState.Playing)
+            {
+                SetAlert(false);
+                return;
+            }
+
+            float distance = Vector3.Distance(transform.position, player.position);
+            bool chasing = distance <= detectRange;
+            SetAlert(chasing);
+            if (!chasing)
+            {
+                path.Clear();
+                return;
+            }
+
+            repath -= Time.deltaTime;
+            if (repath <= 0f)
+            {
+                BuildPath(WorldCell(transform.position), WorldCell(player.position));
+                repath = repathSeconds;
+            }
+
+            if (path.Count > 0)
+            {
+                Vector3 waypoint = maze.CellWorld(path.Peek());
+                Vector3 direction = waypoint - transform.position;
+                direction.y = 0f;
+                if (direction.magnitude < .35f) path.Dequeue();
+                else
+                {
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(direction), 8f * Time.deltaTime);
+                    transform.position += direction.normalized * speed * Time.deltaTime;
+                }
+            }
+
+            if (distance < catchDistance) GameManager.Instance.End(false);
+        }
+
+        void SetAlert(bool active)
+        {
+            if (hornGlow) hornGlow.enabled = active;
+            if (!warning) return;
+            if (active && !warning.isPlaying) warning.Play();
+            else if (!active && warning.isPlaying) warning.Stop();
+        }
+
+        Vector2Int WorldCell(Vector3 position)
+        {
+            return new Vector2Int(
+                Mathf.Clamp(Mathf.FloorToInt((position.x - maze.transform.position.x) / maze.cellSize), 0, maze.width - 1),
+                Mathf.Clamp(Mathf.FloorToInt((position.z - maze.transform.position.z) / maze.cellSize), 0, maze.height - 1));
+        }
+
+        void BuildPath(Vector2Int start, Vector2Int goal)
+        {
+            path.Clear();
+            var queue = new Queue<Vector2Int>();
+            var cameFrom = new Dictionary<Vector2Int, Vector2Int>();
+            queue.Enqueue(start);
+            cameFrom[start] = start;
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                if (cell == goal) break;
+                foreach (var direction in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+                {
+                    var next = cell + direction;
+                    if (maze.CanMove(cell, next) && !cameFrom.ContainsKey(next))
+                    {
+                        cameFrom[next] = cell;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+            if (!cameFrom.ContainsKey(goal)) return;
+            var reverse = new List<Vector2Int>();
+            var current = goal;
+            while (current != start)
+            {
+                reverse.Add(current);
+                current = cameFrom[current];
+            }
+            reverse.Reverse();
+            foreach (var cell in reverse) path.Enqueue(cell);
+        }
+    }
 }
