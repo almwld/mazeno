@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
@@ -22,12 +21,41 @@ namespace LuminaryMaze
         Vector2 actionOrigin;
         RectTransform joystickKnob;
         Transform controlsRoot;
+        CanvasGroup controlsCanvasGroup;
         const float JoystickVisualRadius = 54f;
 
         void Awake()
         {
             Instance = this;
             BuildTouchControls();
+        }
+
+        void OnEnable()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.StateChanged += OnGameStateChanged;
+                OnGameStateChanged(GameManager.Instance.State);
+            }
+        }
+
+        void OnGameStateChanged(RunState state)
+        {
+            bool visible = state == RunState.Playing || state == RunState.Paused;
+            if (controlsCanvasGroup)
+            {
+                controlsCanvasGroup.alpha = visible ? 1f : 0f;
+                controlsCanvasGroup.interactable = visible;
+                controlsCanvasGroup.blocksRaycasts = visible;
+            }
+            if (!visible)
+            {
+                Move = Vector2.zero;
+                jump = false;
+                dodge = false;
+                moveFinger = -1;
+                actionFinger = -1;
+            }
         }
 
         public bool ConsumeJump()
@@ -80,8 +108,7 @@ namespace LuminaryMaze
                 if (touch.phase == TouchPhase.Began && GameManager.Instance != null &&
                     (GameManager.Instance.State == RunState.Won || GameManager.Instance.State == RunState.Lost))
                 {
-                    Time.timeScale = 1f;
-                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                    AutoStartRun.RestartCurrentRun();
                     return;
                 }
 
@@ -144,6 +171,7 @@ namespace LuminaryMaze
                 typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(transform, false);
             controlsRoot = canvasObject.transform;
+            controlsCanvasGroup = canvasObject.AddComponent<CanvasGroup>();
             var canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20;
@@ -216,6 +244,8 @@ namespace LuminaryMaze
 
         void OnDisable()
         {
+            if (GameManager.Instance != null)
+                GameManager.Instance.StateChanged -= OnGameStateChanged;
             Move = Vector2.zero;
             moveFinger = -1;
             actionFinger = -1;
