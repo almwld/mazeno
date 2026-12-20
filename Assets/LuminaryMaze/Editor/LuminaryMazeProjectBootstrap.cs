@@ -264,6 +264,7 @@ namespace LuminaryMaze.EditorTools
             systems.AddComponent<GameManager>();
             systems.AddComponent<TouchInput>();
             systems.AddComponent<AutoStartRun>();
+            systems.AddComponent<FlutterGameBridge>();
 
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
