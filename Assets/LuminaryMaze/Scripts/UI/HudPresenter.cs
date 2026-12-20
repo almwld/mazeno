@@ -42,7 +42,9 @@ namespace LuminaryMaze
             if (game == null) return;
             if (timerText) timerText.text = Mathf.CeilToInt(game.TimeLeft).ToString("00");
             if (scoreText) scoreText.text = game.Score.ToString("00000");
-            if (gemText) gemText.text = "GEMS " + game.Gems.ToString("00");
+            if (gemText) gemText.text = game.GemTarget > 0
+                ? "GEMS " + game.Gems.ToString("00") + "/" + game.GemTarget.ToString("00")
+                : "GEMS " + game.Gems.ToString("00");
             if (stageText) stageText.text = "STAGE " + game.Stage;
             if (bestText) bestText.text = "BEST " + game.BestScore;
         }
