@@ -411,7 +411,7 @@ namespace LuminaryMaze.EditorTools
             var camera = cameraGo.AddComponent<Camera>(); camera.fieldOfView = 62f; camera.nearClipPlane = .08f; camera.allowHDR = true;
             var cameraData = cameraGo.AddComponent<UniversalAdditionalCameraData>(); cameraData.renderPostProcessing = true;
             cameraGo.AddComponent<AudioListener>();
-            var follow = cameraGo.AddComponent<FollowCamera>(); follow.target = player.transform; follow.obstructionMask = LayerMask.GetMask("Default");
+            var follow = cameraGo.AddComponent<FollowCamera>(); follow.target = player.transform; follow.guardian = chase; follow.obstructionMask = LayerMask.GetMask("Default");
 
             var canvasGo = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
