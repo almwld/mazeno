@@ -156,9 +156,9 @@ namespace LuminaryMaze.EditorTools
             return prefab;
         }
 
-        static GameObject BuildTreeWallPrefab(GameObject source)
+        static GameObject BuildTreeWallPrefab(GameObject source, string prefabName)
         {
-            var wrapper = new GameObject("TreeWall_Module");
+            var wrapper = new GameObject(prefabName);
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(source);
             visual.name = "FoliageVisual";
             visual.transform.SetParent(wrapper.transform, false);
@@ -166,7 +166,7 @@ namespace LuminaryMaze.EditorTools
             var collider = wrapper.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, 1.35f, 0f);
             collider.size = new Vector3(4f, 2.7f, 1.45f);
-            var path = "Assets/LuminaryMaze/Prefabs/Generated/TreeWall_Module.prefab";
+            var path = "Assets/LuminaryMaze/Prefabs/Generated/" + prefabName + ".prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(wrapper, path);
             Object.DestroyImmediate(wrapper);
             return prefab;
@@ -223,7 +223,11 @@ namespace LuminaryMaze.EditorTools
             if (!tree) tree = FindPrefab("tree-pine-a");
             if (!tree) tree = FindPrefab("tree-broadleaf-a");
             if (!tree) tree = floor;
-            var wall = BuildTreeWallPrefab(tree);
+            var wall = BuildTreeWallPrefab(tree, "TreeWall_Bush");
+            var treeSource = FindPrefab("stylized_tree_LOD");
+            if (!treeSource) treeSource = FindPrefab("tree-pine-a");
+            if (!treeSource) treeSource = tree;
+            var treeWall = BuildTreeWallPrefab(treeSource, "TreeWall_Tree");
             var hero = FindPrefab("Hero_Male");
             if (!hero) hero = FindPrefab("Barbarian");
             var monster = FindPrefab("monster-golem-stone");
@@ -232,7 +236,8 @@ namespace LuminaryMaze.EditorTools
             var root = new GameObject("MazeRoot");
             var maze = root.AddComponent<MazeGenerator>();
             maze.width = 21; maze.height = 21; maze.cellSize = 4f; maze.gemCount = 18; maze.mazeRoot = root.transform;
-            maze.floorPrefab = floor; maze.wallPrefab = wall; maze.treeWallPrefab = wall; maze.gemPrefab = gem;
+            maze.floorPrefab = floor; maze.wallPrefab = wall; maze.treeWallPrefab = wall;
+            maze.wallVariants = new[] { wall, treeWall }; maze.gemPrefab = gem;
             maze.exitPrefab = gatePrefab; maze.startMarkerPrefab = startPrefab;
 
             var player = hero ? (GameObject)PrefabUtility.InstantiatePrefab(hero) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
