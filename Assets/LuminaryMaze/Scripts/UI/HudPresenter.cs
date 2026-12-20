@@ -63,7 +63,7 @@ namespace LuminaryMaze
 
         void ReturnToMenu()
         {
-            if (GameManager.Instance != null) GameManager.Instance.ReturnToMenu();
+            AutoStartRun.ReturnToTitle();
         }
 
         void Update()
