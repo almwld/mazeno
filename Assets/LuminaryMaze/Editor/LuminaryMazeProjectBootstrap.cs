@@ -136,6 +136,23 @@ namespace LuminaryMaze.EditorTools
                 setup.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            // Never rewrite a pipeline asset owned by the host project. Tune a project-local copy.
+            string pipelineAssetPath = AssetDatabase.GetAssetPath(pipeline);
+            if (!string.IsNullOrEmpty(pipelineAssetPath) && pipelineAssetPath != pipelinePath)
+            {
+                var ownedPipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+                if (ownedPipeline)
+                {
+                    pipeline = ownedPipeline;
+                }
+                else
+                {
+                    pipeline = Object.Instantiate(pipeline);
+                    pipeline.name = "LuminaryURP";
+                    AssetDatabase.CreateAsset(pipeline, pipelinePath);
+                }
+            }
+
             // A restrained URP profile keeps the lantern and guardian readable on mobile GPUs.
             var serialized = new SerializedObject(pipeline);
             var scale = serialized.FindProperty("m_RenderScale");
