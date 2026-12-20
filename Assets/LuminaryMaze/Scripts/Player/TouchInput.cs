@@ -21,7 +21,8 @@ namespace LuminaryMaze
         Vector2 actionOrigin;
         RectTransform joystickKnob;
         Transform controlsRoot;
-        CanvasGroup controlsCanvasGroup;\n        bool subscribed;
+        CanvasGroup controlsCanvasGroup;
+        bool subscribed;
         const float JoystickVisualRadius = 54f;
 
         void Awake()
