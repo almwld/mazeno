@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -73,14 +72,14 @@ namespace LuminaryMaze.EditorTools
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
                 !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
-                throw new BuildFailedException("Could not switch the active build target to Android.");
+                throw new InvalidOperationException("Could not switch the active build target to Android.");
 
             string[] scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled && !string.IsNullOrEmpty(scene.path))
                 .Select(scene => scene.path)
                 .ToArray();
             if (scenes.Length == 0)
-                throw new BuildFailedException("No enabled scenes are configured for Android.");
+                throw new InvalidOperationException("No enabled scenes are configured for Android.");
 
             string outputRoot = Path.GetFullPath("Builds/Android");
             Directory.CreateDirectory(outputRoot);
@@ -102,7 +101,7 @@ namespace LuminaryMaze.EditorTools
             string summary = string.Join("\\n", results);
             Debug.Log("Luminary Maze CI split APK results:\\n" + summary);
             if (!allSucceeded)
-                throw new BuildFailedException("One or more Android ABI builds failed:\\n" + summary);
+                throw new InvalidOperationException("One or more Android ABI builds failed:\\n" + summary);
         }
 
         static void BuildOne(string outputRoot, string[] scenes, AndroidArchitecture architecture,
