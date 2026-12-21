@@ -34,7 +34,7 @@ def patch(path: Path) -> None:
             declaration_count += 1
         else:
             normalized.append(line)
-    text = "\\n".join(normalized) + "\\n"
+    text = "\n".join(normalized) + "\n"
     if declaration_count == 0:
         raise SystemExit(f"No supported hit identity declaration found in {path}")
 
