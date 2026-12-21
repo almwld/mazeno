@@ -44,6 +44,30 @@ namespace LuminaryMaze.EditorTools
             };
         }
 
+        // Unity Build Automation invokes this after script compilation and before player export.
+        // The scene is generated at build time because generated Unity scene assets are not committed.
+        public static void CloudBuildPreExport()
+        {
+            ImportAndAssemble();
+
+            const string scenePath = "Assets/LuminaryMaze/Scenes/Main.unity";
+            if (!File.Exists(scenePath))
+                throw new System.InvalidOperationException("Luminary Maze scene generation did not create " + scenePath);
+
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(scenePath, true)
+            };
+            AssetDatabase.SaveAssets();
+
+            if (EditorBuildSettings.scenes.Length == 0 ||
+                !EditorBuildSettings.scenes[0].enabled ||
+                EditorBuildSettings.scenes[0].path != scenePath)
+                throw new System.InvalidOperationException("Luminary Maze Main scene is not enabled in Build Settings.");
+
+            Debug.Log("Luminary Maze Cloud Build pre-export: generated and enabled " + scenePath);
+        }
+
         [MenuItem("Luminary Maze/Import art and assemble playable scene")]
         public static void ImportAndAssemble()
         {
