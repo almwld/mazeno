@@ -121,6 +121,8 @@ namespace LuminaryMaze.EditorTools
                 .Replace("col.transform.root.GetInstanceID()", "col.transform.root.GetEntityId()")
                 .Replace("int id = col.transform.root.GetEntityId();",
                          "UnityEngine.EntityId id = col.transform.root.GetEntityId()");
+                .Replace("EntityId id = col.transform.root.GetEntityId();",
+                         "UnityEngine.EntityId id = col.transform.root.GetEntityId()");
 
             if (patched.Contains("GetInstanceID()") ||
                 patched.Contains("HashSet<int> _hitOnce") ||
