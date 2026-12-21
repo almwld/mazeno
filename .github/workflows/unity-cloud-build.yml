@@ -1,0 +1,103 @@
+name: Luminary Maze — Unity Build Automation (Cloud APKs)
+
+on:
+  workflow_dispatch:
+    inputs:
+      clean:
+        description: Clean cloud build
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luminary-maze-unity-cloud-build
+  cancel-in-progress: false
+
+jobs:
+  build-cloud:
+    name: Build Android APKs in Unity Cloud
+    runs-on: ubuntu-22.04
+    timeout-minutes: 150
+    steps:
+      - name: Validate Unity Build Automation configuration
+        shell: bash
+        env:
+          UNITY_ORG_ID: ${{ secrets.UNITY_ORG_ID }}
+          UNITY_PROJECT_ID: ${{ secrets.UNITY_PROJECT_ID }}
+          UNITY_BUILD_TARGET_ID_ARM64: ${{ secrets.UNITY_BUILD_TARGET_ID_ARM64 }}
+          UNITY_BUILD_TARGET_ID_ARMV7: ${{ secrets.UNITY_BUILD_TARGET_ID_ARMV7 }}
+          UNITY_SA_KEY_ID: ${{ secrets.UNITY_SA_KEY_ID }}
+          UNITY_SA_SECRET_KEY: ${{ secrets.UNITY_SA_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in UNITY_ORG_ID UNITY_PROJECT_ID UNITY_BUILD_TARGET_ID_ARM64 UNITY_BUILD_TARGET_ID_ARMV7 UNITY_SA_KEY_ID UNITY_SA_SECRET_KEY; do
+            if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
+          done
+          if (( ${#missing[@]} )); then
+            {
+              echo "## Unity Build Automation is not configured"
+              echo ""
+              echo "This workflow uses Unity-hosted cloud builders; it does not require UNITY_LICENSE (.ulf), UNITY_EMAIL, or UNITY_PASSWORD."
+              echo ""
+              echo "Add these GitHub Actions secrets after configuring the project and two Android build targets in Unity Dashboard:"
+              for name in "${missing[@]}"; do echo "- `$name`"; done
+              echo ""
+              echo "The ARM64 and ARMv7 targets must point to this Git repository and branch: `feat/luminary-maze-unity-core`."
+              echo "Create a Unity service account with Build Automation permissions and store its key ID and secret."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Unity Build Automation secrets are incomplete."
+            exit 1
+          fi
+          echo "Unity Build Automation configuration is present." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Trigger and wait for ARM64 cloud build
+        id: arm64
+        uses: Matuyuhi/unity-cloud-build-action@v0.4.4
+        with:
+          unity_org_id: ${{ secrets.UNITY_ORG_ID }}
+          unity_project_id: ${{ secrets.UNITY_PROJECT_ID }}
+          build_target_id: ${{ secrets.UNITY_BUILD_TARGET_ID_ARM64 }}
+          unity_service_account_key_id: ${{ secrets.UNITY_SA_KEY_ID }}
+          unity_service_account_secret_key: ${{ secrets.UNITY_SA_SECRET_KEY }}
+          branch: feat/luminary-maze-unity-core
+          clean: ${{ inputs.clean }}
+          wait_for_completion: true
+          timeout_minutes: 120
+
+      - name: Trigger and wait for ARMv7 cloud build
+        id: armv7
+        uses: Matuyuhi/unity-cloud-build-action@v0.4.4
+        with:
+          unity_org_id: ${{ secrets.UNITY_ORG_ID }}
+          unity_project_id: ${{ secrets.UNITY_PROJECT_ID }}
+          build_target_id: ${{ secrets.UNITY_BUILD_TARGET_ID_ARMV7 }}
+          unity_service_account_key_id: ${{ secrets.UNITY_SA_KEY_ID }}
+          unity_service_account_secret_key: ${{ secrets.UNITY_SA_SECRET_KEY }}
+          branch: feat/luminary-maze-unity-core
+          clean: ${{ inputs.clean }}
+          wait_for_completion: true
+          timeout_minutes: 120
+
+      - name: Publish cloud build summary
+        if: always()
+        shell: bash
+        env:
+          ARM64_ID: ${{ steps.arm64.outputs.build_id }}
+          ARM64_STATUS: ${{ steps.arm64.outputs.final_build_status }}
+          ARMV7_ID: ${{ steps.armv7.outputs.build_id }}
+          ARMV7_STATUS: ${{ steps.armv7.outputs.final_build_status }}
+        run: |
+          {
+            echo "## Luminary Maze — Unity Cloud Build"
+            echo ""
+            echo "| Android ABI | Unity build ID | Final status |"
+            echo "|---|---:|---|"
+            echo "| arm64-v8a | ${ARM64_ID:-not started} | ${ARM64_STATUS:-not available} |"
+            echo "| armeabi-v7a | ${ARMV7_ID:-not started} | ${ARMV7_STATUS:-not available} |"
+            echo ""
+            echo "Download completed APKs from the corresponding build results in Unity Dashboard → DevOps → Build Automation."
+          } >> "$GITHUB_STEP_SUMMARY"
