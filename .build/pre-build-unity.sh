@@ -18,13 +18,20 @@ def patch(path: Path) -> None:
     replacements = {
         "readonly HashSet<int> _hitOnce = new HashSet<int>();": required[0],
         "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();": required[0],
-        "int id = col.transform.root.GetInstanceID();": required[1],
-        "int id = col.transform.root.GetEntityId();": required[1],
-        "EntityId id = col.transform.root.GetEntityId();": required[1],
-        "UnityEngine.EntityId id = col.transform.root.GetEntityId();": required[1],
     }
     for old, new in replacements.items():
         text = text.replace(old, new)
+
+    # Normalize the hit identity declaration even when an earlier patch has
+    # already changed GetInstanceID() to GetEntityId(), or whitespace differs.
+    import re
+    text, declaration_count = re.subn(
+        r"(?m)^([ \\t]*)(?:int|EntityId|UnityEngine\\.EntityId|var)\\s+id\\s*=\\s*col\\.transform\\.root\\.Get(?:InstanceID|EntityId)\\(\\)\\s*;",
+        lambda match: match.group(1) + required[1],
+        text,
+    )
+    if declaration_count == 0:
+        raise SystemExit(f"No supported hit identity declaration found in {path}")
 
     if "GetInstanceID()" in text:
         raise SystemExit(f"Unsupported GetInstanceID() remains in {path}")
