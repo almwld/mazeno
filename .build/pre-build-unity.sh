@@ -16,20 +16,28 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text(encoding="utf-8-sig")
-old_set = "readonly HashSet<int> _hitOnce = new HashSet<int>();"
-new_set = "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();"
-old_id = "col.transform.root.GetInstanceID()"
-new_id = "col.transform.root.GetEntityId()"
 
-if old_set in text:
-    text = text.replace(old_set, new_set)
-if old_id in text:
-    text = text.replace(old_id, new_id)
+replacements = {
+    "readonly HashSet<int> _hitOnce = new HashSet<int>();":
+        "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();",
+    "int id = col.transform.root.GetInstanceID();":
+        "EntityId id = col.transform.root.GetEntityId();",
+    "int id = col.transform.root.GetEntityId();":
+        "EntityId id = col.transform.root.GetEntityId();",
+}
 
-if old_id in text or "GetInstanceID()" in text:
+for old, new in replacements.items():
+    text = text.replace(old, new)
+
+if "GetInstanceID()" in text:
     raise SystemExit("Unsupported GetInstanceID() remains in HeroWeaponController.cs")
-if new_id not in text or new_set not in text:
-    raise SystemExit("HeroRig EntityId migration did not match the expected source")
+if "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();" not in text:
+    raise SystemExit("HeroRig hit tracking HashSet was not migrated to EntityId")
+if "int id = col.transform.root.GetEntityId();" in text:
+    raise SystemExit("EntityId is still being implicitly converted to int")
+if "EntityId id = col.transform.root.GetEntityId();" not in text:
+    raise SystemExit("HeroRig EntityId local variable migration did not match the expected source")
+
 path.write_text(text, encoding="utf-8")
-print("Patched HeroRig weapon hit tracking to Unity EntityId before Unity compilation.")
+print("Patched HeroRig hit tracking: HashSet<EntityId> and EntityId local variable.")
 PY
