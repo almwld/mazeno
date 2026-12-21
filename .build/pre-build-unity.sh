@@ -28,6 +28,7 @@ def patch(path: Path) -> None:
         "int id = col.transform.root.GetInstanceID();": required[1],
         "int id = col.transform.root.GetEntityId();": required[1],
         "EntityId id = col.transform.root.GetEntityId();": required[1],
+        "UnityEngine.EntityId id = col.transform.root.GetEntityId();": required[1],
     }
     for old, new in replacements.items():
         text = text.replace(old, new)
