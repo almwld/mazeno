@@ -26,7 +26,7 @@ def patch(path: Path) -> None:
     # Normalize any local variable name and tolerate whitespace/line formatting changes.
     import re
     pattern = re.compile(
-        r"(?m)^([ \\t]*)(?:(?:int|EntityId|UnityEngine\\.EntityId|var)\\s+)?[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*col\\s*\\.\\s*transform\\s*\\.\\s*root\\s*\\.\\s*Get(?:InstanceID|EntityId)\\s*\\(\\s*\\)\\s*;"
+        r"(?m)^([ \t]*)(?:(?:int|EntityId|UnityEngine\.EntityId|var)\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=\s*col\s*\.\s*transform\s*\.\s*root\s*\.\s*Get(?:InstanceID|EntityId)\s*\(\s*\)\s*;"
     )
     text, declaration_count = pattern.subn(lambda match: match.group(1) + required[1], text)
     if declaration_count == 0 and required[1] not in text:
