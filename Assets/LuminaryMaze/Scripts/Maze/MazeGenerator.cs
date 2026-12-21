@@ -21,7 +21,6 @@ namespace LuminaryMaze {
   public bool InBounds(Vector2Int p)=>p.x>=0&&p.y>=0&&p.x<width&&p.y<height;
   public bool CanMove(Vector2Int from,Vector2Int to){if(!InBounds(from)||!InBounds(to))return false;Vector2Int d=to-from;int i=d==Vector2Int.up?0:d==Vector2Int.right?1:d==Vector2Int.down?2:d==Vector2Int.left?3:-1;if(i<0)return false;return i==0?!cells[from.x,from.y].north:i==1?!cells[from.x,from.y].east:i==2?!cells[from.x,from.y].south:!cells[from.x,from.y].west;}
   public Vector3 CellWorld(Vector2Int p)=>transform.position+new Vector3((p.x+.5f)*cellSize,0,(p.y+.5f)*cellSize);
-  void Awake(){tintBlock=new MaterialPropertyBlock();}
   void Start(){Generate();}
   public void Generate(){if(width<3||height<3)throw new System.Exception("Maze must be at least 3x3");if(mazeRoot==null)mazeRoot=transform;if(grassMesh)Destroy(grassMesh);grassMesh=null;foreach(Transform c in mazeRoot)Destroy(c.gameObject);if(Seed==0)Seed=Random.Range(1,int.MaxValue);Random.InitState(Seed);cells=new Cell[width,height];
    for(int x=0;x<width;x++)for(int y=0;y<height;y++)cells[x,y]=new Cell{north=true,east=true,south=true,west=true};
@@ -108,7 +107,7 @@ namespace LuminaryMaze {
    }
   }
   void ApplyStageAtmosphere(int stage){float progress=Mathf.Clamp01((stage-1)/12f);float hue=Mathf.Repeat(.56f+(stage-1)*.065f,1f);RenderSettings.fogColor=Color.HSVToRGB(hue,.48f,.2f);RenderSettings.ambientLight=Color.HSVToRGB(Mathf.Repeat(hue+.08f,1f),.38f,.24f);RenderSettings.fogDensity=Mathf.Lerp(.009f,.017f,progress);RenderSettings.ambientIntensity=Mathf.Lerp(.8f,.62f,progress);}
-  void ApplyStageTint(GameObject instance,Color tint){if(!instance)return;tintRenderers.Clear();instance.GetComponentsInChildren(true,tintRenderers);foreach(var renderer in tintRenderers){var material=renderer.sharedMaterial;if(!material)continue;Color baseColor=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;tintBlock.Clear();renderer.GetPropertyBlock(tintBlock);Color result=baseColor*tint;if(material.HasProperty("_BaseColor"))tintBlock.SetColor("_BaseColor",result);if(material.HasProperty("_Color"))tintBlock.SetColor("_Color",result);renderer.SetPropertyBlock(tintBlock);}}
+  void ApplyStageTint(GameObject instance,Color tint){if(!instance)return;if(tintBlock==null)tintBlock=new MaterialPropertyBlock();tintRenderers.Clear();instance.GetComponentsInChildren(true,tintRenderers);foreach(var renderer in tintRenderers){var material=renderer.sharedMaterial;if(!material)continue;Color baseColor=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;tintBlock.Clear();renderer.GetPropertyBlock(tintBlock);Color result=baseColor*tint;if(material.HasProperty("_BaseColor"))tintBlock.SetColor("_BaseColor",result);if(material.HasProperty("_Color"))tintBlock.SetColor("_Color",result);renderer.SetPropertyBlock(tintBlock);}}
   void Wall(Vector3 p,Quaternion r,Color tint){
    GameObject prefab=treeWallPrefab?treeWallPrefab:wallPrefab;
    if(wallVariants!=null&&wallVariants.Length>0){var variant=wallVariants[Random.Range(0,wallVariants.Length)];if(variant)prefab=variant;}
