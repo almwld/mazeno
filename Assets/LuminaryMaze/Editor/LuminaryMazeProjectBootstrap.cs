@@ -123,9 +123,12 @@ namespace LuminaryMaze.EditorTools
                          "UnityEngine.EntityId id = col.transform.root.GetEntityId();")
                 .Replace("EntityId id = col.transform.root.GetEntityId();",
                          "UnityEngine.EntityId id = col.transform.root.GetEntityId();")
-                // The unqualified match above also matches inside an already-qualified name.
-                // Normalize that overlap so the migration remains idempotent.
+                // Collapse any number of repeated qualifiers left by earlier cloud-build workspaces.
                 .Replace("UnityEngine.UnityEngine.EntityId", "UnityEngine.EntityId");
+            patched = System.Text.RegularExpressions.Regex.Replace(
+                patched,
+                @"(?:UnityEngine\.){2,}EntityId",
+                "UnityEngine.EntityId");
 
             if (patched.Contains("GetInstanceID()") ||
                 patched.Contains("HashSet<int> _hitOnce") ||
