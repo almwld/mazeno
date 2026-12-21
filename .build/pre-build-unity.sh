@@ -19,11 +19,11 @@ text = path.read_text(encoding="utf-8-sig")
 
 replacements = {
     "readonly HashSet<int> _hitOnce = new HashSet<int>();":
-        "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();",
+        "readonly HashSet<UnityEngine.EntityId> _hitOnce = new HashSet<UnityEngine.EntityId>();",
     "int id = col.transform.root.GetInstanceID();":
-        "EntityId id = col.transform.root.GetEntityId();",
+        "UnityEngine.EntityId id = col.transform.root.GetEntityId();",
     "int id = col.transform.root.GetEntityId();":
-        "EntityId id = col.transform.root.GetEntityId();",
+        "UnityEngine.EntityId id = col.transform.root.GetEntityId();",
 }
 
 for old, new in replacements.items():
@@ -31,11 +31,11 @@ for old, new in replacements.items():
 
 if "GetInstanceID()" in text:
     raise SystemExit("Unsupported GetInstanceID() remains in HeroWeaponController.cs")
-if "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();" not in text:
+if "readonly HashSet<UnityEngine.EntityId> _hitOnce = new HashSet<UnityEngine.EntityId>();" not in text:
     raise SystemExit("HeroRig hit tracking HashSet was not migrated to EntityId")
 if "int id = col.transform.root.GetEntityId();" in text:
     raise SystemExit("EntityId is still being implicitly converted to int")
-if "EntityId id = col.transform.root.GetEntityId();" not in text:
+if "UnityEngine.EntityId id = col.transform.root.GetEntityId();" not in text:
     raise SystemExit("HeroRig EntityId local variable migration did not match the expected source")
 
 path.write_text(text, encoding="utf-8")
