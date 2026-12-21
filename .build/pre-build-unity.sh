@@ -36,7 +36,11 @@ def patch(path: Path) -> None:
         raise SystemExit(f"Unsupported GetInstanceID() remains in {path}")
     if "readonly HashSet<int> _hitOnce" in text or "readonly HashSet<EntityId> _hitOnce" in text:
         raise SystemExit(f"Hit tracking collection is not fully migrated in {path}")
-    if "int id = col.transform.root.GetEntityId();" in text or "EntityId id = col.transform.root.GetEntityId();" in text:
+    incompatible_local = re.search(
+        r"(?m)\\b(?:int|(?<![.\\w])EntityId)\\s+id\\s*=\\s*col\\s*\\.\\s*transform\\s*\\.\\s*root\\s*\\.\\s*GetEntityId\\s*\\(\\s*\\)\\s*;",
+        text,
+    )
+    if incompatible_local:
         raise SystemExit(f"EntityId is still stored in an incompatible local in {path}")
     for expected in required:
         if expected not in text:
