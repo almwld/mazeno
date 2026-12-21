@@ -117,13 +117,17 @@ namespace LuminaryMaze.EditorTools
             string source = File.ReadAllText(weaponPath);
             string patched = source
                 .Replace("readonly HashSet<int> _hitOnce = new HashSet<int>();",
-                         "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();")
+                         "readonly HashSet<UnityEngine.EntityId> _hitOnce = new HashSet<UnityEngine.EntityId>();")
                 .Replace("col.transform.root.GetInstanceID()", "col.transform.root.GetEntityId()")
                 .Replace("int id = col.transform.root.GetEntityId();",
                          "EntityId id = col.transform.root.GetEntityId()");
 
-            if (patched == source && source.Contains("GetInstanceID()"))
-                throw new System.InvalidOperationException("HeroRig still contains unsupported GetInstanceID() calls.");
+            if (patched.Contains("GetInstanceID()") ||
+                patched.Contains("HashSet<int> _hitOnce") ||
+                patched.Contains("int id = col.transform.root.GetEntityId();") ||
+                !patched.Contains("readonly HashSet<UnityEngine.EntityId> _hitOnce = new HashSet<UnityEngine.EntityId>();") ||
+                !patched.Contains("UnityEngine.EntityId id = col.transform.root.GetEntityId();"))
+                throw new System.InvalidOperationException("HeroRig API migration did not fully apply before asset import.");
 
             if (patched != source)
             {
