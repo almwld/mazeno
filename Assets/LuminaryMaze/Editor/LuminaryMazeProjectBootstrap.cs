@@ -83,6 +83,7 @@ namespace LuminaryMaze.EditorTools
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/HeroRig",
                 "Assets/LuminaryMaze/Art/Imported/HeroRig");
             PatchHeroShaderCompatibility();
+            PatchHeroApiCompatibility();
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/LICENSE",
                 "Assets/LuminaryMaze/Art/Imported/OpenKit/LICENSE");
             CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/LICENSE",
@@ -104,6 +105,28 @@ namespace LuminaryMaze.EditorTools
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
                 if (!File.Exists(destination)) File.Copy(source, destination);
+            }
+        }
+
+        static void PatchHeroApiCompatibility()
+        {
+            const string weaponPath = "Assets/LuminaryMaze/Art/Imported/HeroRig/Scripts/Runtime/HeroWeaponController.cs";
+            if (!File.Exists(weaponPath))
+                throw new System.InvalidOperationException("HeroRig weapon controller was not imported: " + weaponPath);
+
+            string source = File.ReadAllText(weaponPath);
+            string patched = source
+                .Replace("readonly HashSet<int> _hitOnce = new HashSet<int>();",
+                         "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();")
+                .Replace("col.transform.root.GetInstanceID()", "col.transform.root.GetEntityId()");
+
+            if (patched == source && source.Contains("GetInstanceID()"))
+                throw new System.InvalidOperationException("HeroRig still contains unsupported GetInstanceID() calls.");
+
+            if (patched != source)
+            {
+                File.WriteAllText(weaponPath, patched);
+                Debug.Log("Luminary Maze: migrated HeroRig weapon hit tracking to Unity EntityId.");
             }
         }
 
