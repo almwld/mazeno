@@ -122,11 +122,15 @@ namespace LuminaryMaze.EditorTools
                 .Replace("int id = col.transform.root.GetEntityId();",
                          "UnityEngine.EntityId id = col.transform.root.GetEntityId();")
                 .Replace("EntityId id = col.transform.root.GetEntityId();",
-                         "UnityEngine.EntityId id = col.transform.root.GetEntityId();");
+                         "UnityEngine.EntityId id = col.transform.root.GetEntityId();")
+                // The unqualified match above also matches inside an already-qualified name.
+                // Normalize that overlap so the migration remains idempotent.
+                .Replace("UnityEngine.UnityEngine.EntityId", "UnityEngine.EntityId");
 
             if (patched.Contains("GetInstanceID()") ||
                 patched.Contains("HashSet<int> _hitOnce") ||
                 patched.Contains("int id = col.transform.root.GetEntityId();") ||
+                patched.Contains("UnityEngine.UnityEngine.EntityId") ||
                 !patched.Contains("readonly HashSet<UnityEngine.EntityId> _hitOnce = new HashSet<UnityEngine.EntityId>();") ||
                 !patched.Contains("UnityEngine.EntityId id = col.transform.root.GetEntityId();"))
                 throw new System.InvalidOperationException("HeroRig API migration did not fully apply before asset import.");
