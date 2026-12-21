@@ -22,20 +22,14 @@ def patch(path: Path) -> None:
     for old, new in replacements.items():
         text = text.replace(old, new)
 
-    # Normalize the hit identity declaration across supported source formatting.
-    lines = text.splitlines()
-    declaration_count = 0
-    normalized = []
-    for line in lines:
-        stripped = line.strip()
-        if ("col.transform.root.GetInstanceID()" in stripped or "col.transform.root.GetEntityId()" in stripped) and stripped.endswith(";") and " id " in f" {stripped} ":
-            indent = line[:len(line) - len(line.lstrip())]
-            normalized.append(indent + required[1])
-            declaration_count += 1
-        else:
-            normalized.append(line)
-    text = "\n".join(normalized) + "\n"
-    if declaration_count == 0:
+    # Stable compatibility contract: one EntityId per collider-root hit, stored in a UnityEngine.EntityId set.
+    # Normalize any local variable name and tolerate whitespace/line formatting changes.
+    import re
+    pattern = re.compile(
+        r"(?m)^([ \\t]*)(?:(?:int|EntityId|UnityEngine\\.EntityId|var)\\s+)?[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*col\\s*\\.\\s*transform\\s*\\.\\s*root\\s*\\.\\s*Get(?:InstanceID|EntityId)\\s*\\(\\s*\\)\\s*;"
+    )
+    text, declaration_count = pattern.subn(lambda match: match.group(1) + required[1], text)
+    if declaration_count == 0 and required[1] not in text:
         raise SystemExit(f"No supported hit identity declaration found in {path}")
 
     if "GetInstanceID()" in text:
