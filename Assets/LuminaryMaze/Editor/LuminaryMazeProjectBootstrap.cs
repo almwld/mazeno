@@ -118,7 +118,9 @@ namespace LuminaryMaze.EditorTools
             string patched = source
                 .Replace("readonly HashSet<int> _hitOnce = new HashSet<int>();",
                          "readonly HashSet<EntityId> _hitOnce = new HashSet<EntityId>();")
-                .Replace("col.transform.root.GetInstanceID()", "col.transform.root.GetEntityId()");
+                .Replace("col.transform.root.GetInstanceID()", "col.transform.root.GetEntityId()")
+                .Replace("int id = col.transform.root.GetEntityId();",
+                         "EntityId id = col.transform.root.GetEntityId()");
 
             if (patched == source && source.Contains("GetInstanceID()"))
                 throw new System.InvalidOperationException("HeroRig still contains unsupported GetInstanceID() calls.");
