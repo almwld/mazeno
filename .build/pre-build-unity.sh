@@ -37,7 +37,7 @@ def patch(path: Path) -> None:
     if "readonly HashSet<int> _hitOnce" in text or "readonly HashSet<EntityId> _hitOnce" in text:
         raise SystemExit(f"Hit tracking collection is not fully migrated in {path}")
     incompatible_local = re.search(
-        r"(?m)\\b(?:int|(?<![.\\w])EntityId)\\s+id\\s*=\\s*col\\s*\\.\\s*transform\\s*\\.\\s*root\\s*\\.\\s*GetEntityId\\s*\\(\\s*\\)\\s*;",
+        r"(?m)\b(?:int|(?<![.\w])EntityId)\s+id\s*=\s*col\s*\.\s*transform\s*\.\s*root\s*\.\s*GetEntityId\s*\(\s*\)\s*;",
         text,
     )
     if incompatible_local:
