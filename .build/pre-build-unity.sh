@@ -22,14 +22,19 @@ def patch(path: Path) -> None:
     for old, new in replacements.items():
         text = text.replace(old, new)
 
-    # Normalize the hit identity declaration even when an earlier patch has
-    # already changed GetInstanceID() to GetEntityId(), or whitespace differs.
-    import re
-    text, declaration_count = re.subn(
-        r"(?m)^([ \\t]*)(?:int|EntityId|UnityEngine\\.EntityId|var)\\s+id\\s*=\\s*col\\.transform\\.root\\.Get(?:InstanceID|EntityId)\\(\\)\\s*;",
-        lambda match: match.group(1) + required[1],
-        text,
-    )
+    # Normalize the hit identity declaration across supported source formatting.
+    lines = text.splitlines()
+    declaration_count = 0
+    normalized = []
+    for line in lines:
+        stripped = line.strip()
+        if ("col.transform.root.GetInstanceID()" in stripped or "col.transform.root.GetEntityId()" in stripped) and stripped.endswith(";") and " id " in f" {stripped} ":
+            indent = line[:len(line) - len(line.lstrip())]
+            normalized.append(indent + required[1])
+            declaration_count += 1
+        else:
+            normalized.append(line)
+    text = "\\n".join(normalized) + "\\n"
     if declaration_count == 0:
         raise SystemExit(f"No supported hit identity declaration found in {path}")
 
