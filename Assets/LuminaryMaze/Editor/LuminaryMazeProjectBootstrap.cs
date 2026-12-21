@@ -82,6 +82,7 @@ namespace LuminaryMaze.EditorTools
                 "Assets/LuminaryMaze/Art/Imported/OpenKit");
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/Assets/HeroRig",
                 "Assets/LuminaryMaze/Art/Imported/HeroRig");
+            PatchHeroShaderCompatibility();
             CopySource("ThirdParty/SourceRepositories/GrokCodeReliant__OpenKit3D/LICENSE",
                 "Assets/LuminaryMaze/Art/Imported/OpenKit/LICENSE");
             CopySource("ThirdParty/SourceRepositories/ProblematicToucan__stylized-vegetation/LICENSE",
@@ -104,6 +105,17 @@ namespace LuminaryMaze.EditorTools
                 Directory.CreateDirectory(Path.GetDirectoryName(destination));
                 if (!File.Exists(destination)) File.Copy(source, destination);
             }
+        }
+
+        static void PatchHeroShaderCompatibility()
+        {
+            const string shaderPath = "Assets/LuminaryMaze/Art/Imported/HeroRig/Shaders/HeroFlatVertexColor.shader";
+            if (!File.Exists(shaderPath)) return;
+
+            string shader = File.ReadAllText(shaderPath);
+            shader = shader.Replace("HsvToRgb", "LuminaryHero_HsvToRgb");
+            shader = shader.Replace("RgbToHsv", "LuminaryHero_RgbToHsv");
+            File.WriteAllText(shaderPath, shader);
         }
 
         static GameObject FindPrefab(string query)
