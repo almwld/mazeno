@@ -7,7 +7,7 @@ on:
         description: Clean cloud build
         required: true
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
