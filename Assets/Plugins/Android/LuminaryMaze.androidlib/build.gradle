@@ -2,4 +2,5 @@ apply plugin: 'com.android.library'
 
 android {
     namespace 'com.almwld.luminarymaze.androidlib'
+    compileSdk 35
 }
