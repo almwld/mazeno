@@ -1,9 +1,6 @@
-name: Luminary Maze Android APK
+name: Legacy GameCI Android APK (Unity license required)
 
 on:
-  push:
-    branches:
-      - feat/luminary-maze-unity-core
   workflow_dispatch:
 
 permissions:
