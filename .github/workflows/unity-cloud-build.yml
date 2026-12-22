@@ -25,15 +25,12 @@ jobs:
       - name: Validate Unity Build Automation configuration
         shell: bash
         env:
-          UNITY_ORG_ID: ${{ secrets.UNITY_ORG_ID }}
-          UNITY_PROJECT_ID: ${{ secrets.UNITY_PROJECT_ID }}
-          UNITY_BUILD_TARGET_ID_ARM64: ${{ secrets.UNITY_BUILD_TARGET_ID_ARM64 }}
           UNITY_SA_KEY_ID: ${{ secrets.UNITY_SA_KEY_ID }}
           UNITY_SA_SECRET_KEY: ${{ secrets.UNITY_SA_SECRET_KEY }}
         run: |
           set -euo pipefail
           missing=()
-          for name in UNITY_ORG_ID UNITY_PROJECT_ID UNITY_BUILD_TARGET_ID_ARM64 UNITY_SA_KEY_ID UNITY_SA_SECRET_KEY; do
+          for name in UNITY_SA_KEY_ID UNITY_SA_SECRET_KEY; do
             if [[ -z "${!name:-}" ]]; then missing+=("$name"); fi
           done
           if (( ${#missing[@]} )); then
@@ -54,9 +51,9 @@ jobs:
         id: arm64
         uses: Matuyuhi/unity-cloud-build-action@v0.4.4
         with:
-          unity_org_id: ${{ secrets.UNITY_ORG_ID }}
-          unity_project_id: ${{ secrets.UNITY_PROJECT_ID }}
-          build_target_id: ${{ secrets.UNITY_BUILD_TARGET_ID_ARM64 }}
+          unity_org_id: "18968574372051"
+          unity_project_id: "82c86c05-7225-4459-a83f-e350bc7af405"
+          build_target_id: "luminary-maze-android"
           unity_service_account_key_id: ${{ secrets.UNITY_SA_KEY_ID }}
           unity_service_account_secret_key: ${{ secrets.UNITY_SA_SECRET_KEY }}
           branch: main
