@@ -4,5 +4,24 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        tools:replace="android:icon,android:roundIcon" />
+        tools:replace="android:icon,android:roundIcon">
+        <activity
+            android:name="com.unity3d.player.UnityPlayerActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:theme="@style/UnityThemeSelector"
+            android:screenOrientation="landscape"
+            android:launchMode="singleTask"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+            tools:replace="android:enabled,android:exported,android:hardwareAccelerated">
+            <meta-data
+                android:name="unityplayer.UnityActivity"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>
