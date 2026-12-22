@@ -8,8 +8,7 @@ using UnityEngine;
 namespace LuminaryMaze.EditorTools
 {
     // Runs automatically for Android builds, including Unity Build Automation.
-    // This prevents cloud builds from exporting a player before the generated
-    // Main scene has been created and registered in Build Settings.
+    // The project generates its playable scene and Android player settings in the editor.
     public sealed class LuminaryMazeAndroidBuildPreprocessor : IPreprocessBuildWithReport
     {
         const string ScenePath = "Assets/LuminaryMaze/Scenes/Main.unity";
@@ -21,21 +20,9 @@ namespace LuminaryMaze.EditorTools
             if (report.summary.platform != BuildTarget.Android)
                 return;
 
-            bool sceneReady = File.Exists(ScenePath) &&
-                File.ReadAllText(ScenePath).Contains("ResultsScreen");
-
-            if (!sceneReady)
-            {
-                LuminaryMazeProjectBootstrap.CloudBuildPreExport();
-            }
-            else
-            {
-                EditorBuildSettings.scenes = new[]
-                {
-                    new EditorBuildSettingsScene(ScenePath, true)
-                };
-                AssetDatabase.SaveAssets();
-            }
+            // This configures the Android identifier, orientation, IL2CPP and ARM64,
+            // then imports the pinned art and generates/registers the playable scene.
+            LuminaryMazeProjectBootstrap.CloudBuildPreExport();
 
             if (!File.Exists(ScenePath))
                 throw new BuildFailedException(
