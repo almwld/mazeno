@@ -1,6 +1,15 @@
 name: Luminary Maze — Unity Build Automation (Android APK)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - "UserSettings/**"
+      - "Packages/manifest.json"
+      - ".github/workflows/unity-cloud-build.yml"
   workflow_dispatch:
     inputs:
       clean:
