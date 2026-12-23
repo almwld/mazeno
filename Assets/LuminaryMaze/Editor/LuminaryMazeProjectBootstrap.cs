@@ -65,7 +65,14 @@ namespace LuminaryMaze.EditorTools
                 EditorBuildSettings.scenes[0].path != scenePath)
                 throw new System.InvalidOperationException("Luminary Maze Main scene is not enabled in Build Settings.");
 
-            Debug.Log("Luminary Maze Cloud Build pre-export: generated and enabled " + scenePath);
+            var hud = GameObject.Find("HUD") ? GameObject.Find("HUD").GetComponent<HudPresenter>() : null;
+            if (hud == null || hud.startButton == null || hud.menuRoot == null ||
+                hud.retryButton == null || hud.menuButton == null || hud.resultRoot == null)
+                throw new System.InvalidOperationException(
+                    "Luminary Maze startup UI validation failed: HUD, title Start button, or results controls are missing.");
+
+            Debug.Log("Luminary Maze Cloud Build pre-export: generated and validated the title screen, " +
+                "start button, results controls, and enabled " + scenePath);
         }
 
         [MenuItem("Luminary Maze/Import art and assemble playable scene")]
@@ -413,6 +420,18 @@ namespace LuminaryMaze.EditorTools
             return clip;
         }
 
+        static void RemoveMissingScriptsInHierarchy(GameObject root)
+        {
+            if (!root) return;
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(child.gameObject);
+                if (removed > 0)
+                    Debug.LogWarning("Luminary Maze: removed " + removed +
+                        " missing script component(s) from imported object " + child.name + ".");
+            }
+        }
+
         static void AssembleScene()
         {
             Directory.CreateDirectory("Assets/LuminaryMaze/Scenes");
@@ -477,6 +496,7 @@ namespace LuminaryMaze.EditorTools
 
             bool usingFallbackHero = !hero;
             var player = hero ? (GameObject)PrefabUtility.InstantiatePrefab(hero) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            if (hero) RemoveMissingScriptsInHierarchy(player);
             player.name = "Runner"; player.transform.position = new Vector3(2f, .25f, 2f); player.transform.localScale = Vector3.one;
             foreach (var col in player.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             var cc = player.GetComponent<CharacterController>(); if (!cc) cc = player.AddComponent<CharacterController>();
@@ -496,6 +516,7 @@ namespace LuminaryMaze.EditorTools
 
             bool usingFallbackGuardian = !monster;
             var enemy = monster ? (GameObject)PrefabUtility.InstantiatePrefab(monster) : GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            if (monster) RemoveMissingScriptsInHierarchy(enemy);
             enemy.name = "TwilightGuardian"; enemy.transform.position = new Vector3(maze.width * maze.cellSize - maze.cellSize * .5f,.1f,maze.height * maze.cellSize - maze.cellSize * .5f);
             foreach (var col in enemy.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (!enemy.GetComponent<GuardianChase>()) enemy.AddComponent<GuardianChase>();
@@ -532,6 +553,9 @@ namespace LuminaryMaze.EditorTools
             var canvas = canvasGo.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasGo.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920,1080); scaler.matchWidthOrHeight = .5f;
             var hud = canvasGo.AddComponent<HudPresenter>();
+            // References are assigned below. Delay OnEnable so button listeners and
+            // GameManager state synchronization bind only after the UI is complete.
+            hud.enabled = false;
             TMP_Text AddText(string name, string value, Vector2 anchor, Vector2 size, int fontSize)
             {
                 var obj = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -670,6 +694,9 @@ namespace LuminaryMaze.EditorTools
                 new Vector2(.69f,.2f),new Vector2(340f,88f),new Color(.18f,.25f,.38f,1f));
             hud.resultRoot = resultRoot;
             resultRoot.SetActive(false);
+
+            // All HUD references now exist; enable once so OnEnable wires Start/Retry/Menu.
+            hud.enabled = true;
 
             var mapGo = new GameObject("Minimap Camera");
             var mapCamera = mapGo.AddComponent<Camera>();
