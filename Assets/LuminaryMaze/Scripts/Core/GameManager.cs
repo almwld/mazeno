@@ -43,6 +43,12 @@ namespace LuminaryMaze
 
         public void StartRun()
         {
+            // Keep the launcher/title scene lightweight. Build the procedural maze only
+            // after the player explicitly starts a run, not during Android app startup.
+            var maze = FindFirstObjectByType<MazeGenerator>();
+            if (maze != null && !maze.Ready)
+                maze.Generate();
+
             Score = 0;
             Gems = 0;
             TimeLeft = RoundDuration;
