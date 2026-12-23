@@ -67,7 +67,8 @@ namespace LuminaryMaze {
     Vector2 a=alternate?new Vector2(inset,inset):new Vector2(cellSize-inset,inset);
     Vector2 b=alternate?new Vector2(cellSize-inset,cellSize-inset):new Vector2(inset,cellSize-inset);
     AddGrassTuft(vertices,triangles,x*cellSize+a.x,y*cellSize+a.y,x*17+y*31+1);
-    AddGrassTuft(vertices,triangles,x*cellSize+b.x,y*cellSize+b.y,x*23+y*13+7);
+    if (grassTuftsPerCell > 1)
+     AddGrassTuft(vertices,triangles,x*cellSize+b.x,y*cellSize+b.y,x*23+y*13+7);
    }
    if(vertices.Count==0)return;
    var mesh=new Mesh{name="MazeGrassDetailMesh"};
@@ -107,7 +108,7 @@ namespace LuminaryMaze {
    }
   }
   void ApplyStageAtmosphere(int stage){float progress=Mathf.Clamp01((stage-1)/12f);float hue=Mathf.Repeat(.56f+(stage-1)*.065f,1f);RenderSettings.fogColor=Color.HSVToRGB(hue,.48f,.2f);RenderSettings.ambientLight=Color.HSVToRGB(Mathf.Repeat(hue+.08f,1f),.38f,.24f);RenderSettings.fogDensity=Mathf.Lerp(.009f,.017f,progress);RenderSettings.ambientIntensity=Mathf.Lerp(.8f,.62f,progress);}
-  void ApplyStageTint(GameObject instance,Color tint){if(!instance)return;if(tintBlock==null)tintBlock=new MaterialPropertyBlock();tintRenderers.Clear();instance.GetComponentsInChildren(true,tintRenderers);foreach(var renderer in tintRenderers){var material=renderer.sharedMaterial;if(!material)continue;Color baseColor=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;tintBlock.Clear();renderer.GetPropertyBlock(tintBlock);Color result=baseColor*tint;if(material.HasProperty("_BaseColor"))tintBlock.SetColor("_BaseColor",result);if(material.HasProperty("_Color"))tintBlock.SetColor("_Color",result);renderer.SetPropertyBlock(tintBlock);}}
+  void ApplyStageTint(GameObject instance,Color tint){if(!instance)return;if(tintBlock==null)tintBlock=new MaterialPropertyBlock();tintRenderers.Clear();instance.GetComponentsInChildren(true,tintRenderers);foreach(var renderer in tintRenderers){renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;var material=renderer.sharedMaterial;if(!material)continue;Color baseColor=material.HasProperty("_BaseColor")?material.GetColor("_BaseColor"):material.HasProperty("_Color")?material.GetColor("_Color"):Color.white;tintBlock.Clear();renderer.GetPropertyBlock(tintBlock);Color result=baseColor*tint;if(material.HasProperty("_BaseColor"))tintBlock.SetColor("_BaseColor",result);if(material.HasProperty("_Color"))tintBlock.SetColor("_Color",result);renderer.SetPropertyBlock(tintBlock);}}
   void Wall(Vector3 p,Quaternion r,Color tint){
    GameObject prefab=treeWallPrefab?treeWallPrefab:wallPrefab;
    if(wallVariants!=null&&wallVariants.Length>0){var variant=wallVariants[Random.Range(0,wallVariants.Length)];if(variant)prefab=variant;}
