@@ -180,8 +180,8 @@ func _add_border_trees() -> void:
 	for i in range(0, MAZE_SIZE, 2):
 		for side in [-1, MAZE_SIZE]:
 			for axis in [0, 1]:
-				var x := i if axis == 0 else side
-				var z := side if axis == 0 else i
+				var x: int = i if axis == 0 else int(side)
+				var z: int = int(side) if axis == 0 else i
 				var p := _cell_world(Vector2i(x, z))
 				var trunk := _make_box(Vector3(0.55, 2.8, 0.55), Color(0.16, 0.105, 0.075))
 				trunk.position = p + Vector3(0, 1.4, 0)
@@ -544,13 +544,16 @@ func _finish_run(won: bool) -> void:
 	result_overlay.get_node("Center/VBox").add_child(retry)
 	_update_hud()
 
-func _make_box(size: Vector3, color: Color) -> StaticBody3D:
+func _make_box(size: Vector3, color: Variant) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh_instance.mesh = mesh
-	mesh_instance.material_override = _material(color)
+	if color is Material:
+		mesh_instance.material_override = color
+	else:
+		mesh_instance.material_override = _material(Color(color))
 	body.add_child(mesh_instance)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
