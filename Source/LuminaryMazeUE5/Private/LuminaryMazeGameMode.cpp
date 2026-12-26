@@ -2,6 +2,7 @@
 #include "LuminaryMazeMazeBuilder.h"
 #include "Engine/World.h"
 #include "GameFramework/DefaultPawn.h"
+#include "GameFramework/PlayerStart.h"
 
 ALuminaryMazeGameMode::ALuminaryMazeGameMode()
 {
@@ -14,6 +15,9 @@ void ALuminaryMazeGameMode::BeginPlay()
 
     if (UWorld* World = GetWorld())
     {
+        World->SpawnActor<APlayerStart>(APlayerStart::StaticClass(),
+            FVector(420.0f, 420.0f, 140.0f), FRotator::ZeroRotator);
+
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride =
             ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
