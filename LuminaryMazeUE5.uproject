@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.6",
+  "Category": "Games",
+  "Description": "Luminary Maze — a third-person fantasy maze adventure for Android, built with Unreal Engine 5.",
+  "Modules": [
+    {
+      "Name": "LuminaryMazeUE5",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": []
+}
