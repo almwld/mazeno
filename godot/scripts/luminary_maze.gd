@@ -8,6 +8,11 @@ const GEM_TARGET := 18
 const PLAYER_SPEED := 7.8
 const PLAYER_ACCEL := 24.0
 const GUARDIAN_SPEED := 4.6
+const ROUND_SECONDS := 60.0
+const JUMP_VELOCITY := 7.2
+const DODGE_SPEED := 13.0
+const DODGE_DURATION := 0.22
+const DODGE_COOLDOWN := 0.75
 
 var maze: Array = []
 var rng := RandomNumberGenerator.new()
@@ -20,6 +25,18 @@ var gems: Array[Node3D] = []
 var collected := 0
 var score := 0
 var elapsed_seconds := 0.0
+var time_left := ROUND_SECONDS
+var best_score := 0
+var vertical_velocity := 0.0
+var dodge_timer := 0.0
+var dodge_cooldown := 0.0
+var dodge_direction := Vector3.ZERO
+var paused := false
+var result_overlay: Control
+var minimap: Control
+var pause_button: Button
+var jump_button: Button
+var dodge_button: Button
 var stage := 1
 var camera_yaw := 0.0
 var touch_origin := Vector2.ZERO
@@ -37,6 +54,8 @@ func _ready() -> void:
 	var progress := ConfigFile.new()
 	if progress.load("user://luminary_progress.cfg") == OK:
 		stage = int(progress.get_value("progress", "stage", 1))
+		best_score = int(progress.get_value("progress", "best_score", 0))
+	time_left = maxf(35.0, ROUND_SECONDS - float(stage - 1) * 2.0)
 	rng.randomize()
 	_generate_maze()
 	_build_environment()
@@ -350,17 +369,159 @@ func _build_hud() -> void:
 	start_button.pressed.connect(_start_game)
 	menu.add_child(start_button)
 
+	_build_mobile_controls(layer)
+	_build_minimap(layer)
+
+func _build_mobile_controls(layer: CanvasLayer) -> void:
+	var controls := HBoxContainer.new()
+	controls.anchor_left = 1.0
+	controls.anchor_top = 1.0
+	controls.anchor_right = 1.0
+	controls.anchor_bottom = 1.0
+	controls.offset_left = -330
+	controls.offset_top = -105
+	controls.offset_right = -18
+	controls.offset_bottom = -18
+	controls.alignment = BoxContainer.ALIGNMENT_END
+	controls.add_theme_constant_override("separation", 12)
+	layer.add_child(controls)
+	jump_button = Button.new()
+	jump_button.text = "JUMP"
+	jump_button.custom_minimum_size = Vector2(92, 76)
+	jump_button.pressed.connect(_jump)
+	controls.add_child(jump_button)
+	dodge_button = Button.new()
+	dodge_button.text = "DODGE"
+	dodge_button.custom_minimum_size = Vector2(92, 76)
+	dodge_button.pressed.connect(_dodge)
+	controls.add_child(dodge_button)
+	pause_button = Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.custom_minimum_size = Vector2(64, 76)
+	pause_button.pressed.connect(_toggle_pause)
+	controls.add_child(pause_button)
+
+func _build_minimap(layer: CanvasLayer) -> void:
+	minimap = Control.new()
+	minimap.position = Vector2(24, 92)
+	minimap.custom_minimum_size = Vector2(150, 150)
+	minimap.set_script(load("res://scripts/maze_minimap.gd"))
+	minimap.set("game", self)
+	layer.add_child(minimap)
+
 func _start_game() -> void:
 	game_started = true
+	paused = false
 	if start_overlay:
 		start_overlay.hide()
 	_show_message("COLLECT THE 18 CRYSTALS  •  FIND THE EXIT")
 
 func _update_hud() -> void:
 	if hud:
-		hud.text = "LUMINARY MAZE   STAGE %02d   SCORE %06d   TIME %03d   CRYSTALS %02d / %02d" % [stage, score, int(elapsed_seconds), collected, GEM_TARGET]
+		hud.text = "STAGE %02d   SCORE %06d   TIME %02d   GEMS %02d/%02d   BEST %06d" % [stage, score, int(ceil(time_left)), collected, GEM_TARGET, best_score]
 	if hint:
 		hint.text = "DRAG LEFT SIDE TO MOVE  •  DRAG RIGHT SIDE TO LOOK  •  ESCAPE THE GUARDIAN"
+
+
+func _jump() -> void:
+	if game_started and not paused and player.is_on_floor():
+		vertical_velocity = JUMP_VELOCITY
+
+func _dodge() -> void:
+	if not game_started or paused or dodge_cooldown > 0.0:
+		return
+	var direction := Vector3(sin(camera_yaw), 0, cos(camera_yaw))
+	dodge_direction = Vector3(direction.z, 0, -direction.x)
+	if touch_vector.x < -0.15:
+		dodge_direction = -dodge_direction
+	dodge_timer = DODGE_DURATION
+	dodge_cooldown = DODGE_COOLDOWN
+
+func _toggle_pause() -> void:
+	if not game_started or game_won:
+		return
+	paused = not paused
+	if paused:
+		_show_pause_overlay()
+	elif result_overlay:
+		result_overlay.queue_free()
+		result_overlay = null
+
+func _show_pause_overlay() -> void:
+	if result_overlay:
+		result_overlay.queue_free()
+	result_overlay = _make_modal("PAUSED", "TAP RESUME WHEN YOU ARE READY")
+	var resume := Button.new()
+	resume.text = "RESUME"
+	resume.custom_minimum_size = Vector2(230, 58)
+	resume.pressed.connect(_toggle_pause)
+	result_overlay.get_node("Center/VBox").add_child(resume)
+	var restart := Button.new()
+	restart.text = "RESTART"
+	restart.custom_minimum_size = Vector2(230, 58)
+	restart.pressed.connect(func(): get_tree().reload_current_scene())
+	result_overlay.get_node("Center/VBox").add_child(restart)
+
+func _make_modal(title_text: String, subtitle_text: String) -> Control:
+	var overlay := Control.new()
+	overlay.name = "GameModal"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().current_scene.add_child(overlay)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.01, 0.025, 0.06, 0.88)
+	overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.name = "Center"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var box := VBoxContainer.new()
+	box.name = "VBox"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 16)
+	center.add_child(box)
+	var title := Label.new()
+	title.text = title_text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_color_override("font_color", Color(0.55, 0.91, 1.0))
+	box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = subtitle_text
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 18)
+	box.add_child(subtitle)
+	return overlay
+
+func _finish_run(won: bool) -> void:
+	if game_won or not game_started:
+		return
+	game_won = won
+	if won:
+		score += int(ceil(time_left)) * 2
+		stage += 1
+	var progress := ConfigFile.new()
+	progress.load("user://luminary_progress.cfg")
+	best_score = maxi(best_score, score)
+	progress.set_value("progress", "stage", stage)
+	progress.set_value("progress", "best_score", best_score)
+	progress.save("user://luminary_progress.cfg")
+	if result_overlay:
+		result_overlay.queue_free()
+	var heading := "MAZE CONQUERED" if won else "THE GUARDIAN FOUND YOU"
+	var detail := "NEXT STAGE %02d   •   SCORE %06d   •   BEST %06d" % [stage, score, best_score] if won else "TIME / CHASE OVER   •   SCORE %06d   •   BEST %06d" % [score, best_score]
+	result_overlay = _make_modal(heading, detail)
+	var action := Button.new()
+	action.text = "NEXT STAGE" if won else "TRY AGAIN"
+	action.custom_minimum_size = Vector2(250, 62)
+	action.pressed.connect(func(): get_tree().reload_current_scene())
+	result_overlay.get_node("Center/VBox").add_child(action)
+	var retry := Button.new()
+	retry.text = "RESTART MAZE"
+	retry.custom_minimum_size = Vector2(250, 54)
+	retry.pressed.connect(func(): get_tree().reload_current_scene())
+	result_overlay.get_node("Center/VBox").add_child(retry)
+	_update_hud()
 
 func _make_box(size: Vector3, color: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -400,8 +561,8 @@ func _world_to_cell(position: Vector3) -> Vector2i:
 	)
 
 func _show_message(value: String) -> void:
-	if hud:
-		hud.text = value
+	if hint:
+		hint.text = value
 	message_timer = 3.0
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -438,10 +599,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_yaw -= event.relative.x * 0.004
 
 func _process(delta: float) -> void:
-	if not game_started:
+	if not game_started or paused or game_won:
 		return
-	if not game_won:
-		elapsed_seconds += delta
+	elapsed_seconds += delta
+	time_left = maxf(0.0, time_left - delta)
+	if time_left <= 0.0:
+		_finish_run(false)
+		return
+	if minimap:
+		minimap.queue_redraw()
 	for i in range(gems.size() - 1, -1, -1):
 		var gem: Node3D = gems[i]
 		if is_instance_valid(gem):
@@ -456,18 +622,14 @@ func _process(delta: float) -> void:
 				_show_message("CRYSTAL FOUND  •  %02d / %02d" % [collected, GEM_TARGET])
 	if not game_won and player.global_position.distance_to(gate.global_position) < 2.0:
 		if collected >= GEM_TARGET:
-			game_won = true
-			_show_message("MAZE CONQUERED  •  NEXT STAGE")
+			_finish_run(true)
 		else:
 			_show_message("THE GATE NEEDS %d MORE CRYSTALS" % (GEM_TARGET - collected))
 	if not game_won and player.global_position.distance_to(guardian.global_position) < 1.35:
-		player.global_position = _cell_world(Vector2i(1, 1)) + Vector3(0, 1.05, 0)
-		player.velocity = Vector3.ZERO
-		score = maxi(0, score - 50)
-		_show_message("THE GUARDIAN FOUND YOU  •  TRY AGAIN")
+		_finish_run(false)
 
 func _physics_process(delta: float) -> void:
-	if not game_started or game_won:
+	if not game_started or paused or game_won:
 		return
 	var input_vector := Vector2.ZERO
 	input_vector.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
@@ -479,12 +641,17 @@ func _physics_process(delta: float) -> void:
 	var right := Vector3(forward.z, 0, -forward.x)
 	var direction := (right * input_vector.x - forward * input_vector.y).normalized()
 	var target_velocity := direction * PLAYER_SPEED
+	if dodge_timer > 0.0:
+		target_velocity = dodge_direction * DODGE_SPEED
+		dodge_timer = maxf(0.0, dodge_timer - delta)
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	player.velocity.x = move_toward(player.velocity.x, target_velocity.x, PLAYER_ACCEL * delta)
 	player.velocity.z = move_toward(player.velocity.z, target_velocity.z, PLAYER_ACCEL * delta)
 	if not player.is_on_floor():
-		player.velocity.y -= 22.0 * delta
+		vertical_velocity -= 22.0 * delta
 	else:
-		player.velocity.y = -0.2
+		vertical_velocity = minf(vertical_velocity, -0.2)
+	player.velocity.y = vertical_velocity
 	player.move_and_slide()
 	if direction.length() > 0.1:
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(direction.x, direction.z), delta * 9.0)
@@ -503,6 +670,8 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(player.global_position + Vector3(0, 0.9, 0), Vector3.UP)
 
 func _update_guardian(delta: float) -> void:
+	if paused or game_won:
+		return
 	guardian_repath -= delta
 	if guardian_repath <= 0.0:
 		guardian_path = _find_path(_world_to_cell(guardian.global_position), _world_to_cell(player.global_position))
