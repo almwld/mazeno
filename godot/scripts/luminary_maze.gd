@@ -40,7 +40,10 @@ var jump_button: Button
 var dodge_button: Button
 var stage := 1
 var camera_yaw := 0.0
-var touch_origin := Vector2.ZERO
+var move_touch_id := -1
+var look_touch_id := -1
+var move_origin := Vector2.ZERO
+var look_origin := Vector2.ZERO
 var touch_vector := Vector2.ZERO
 var touch_active := false
 var guardian_repath := 0.0
@@ -583,27 +586,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 			return
-		if event.keycode == KEY_ENTER and game_won:
-			var progress := ConfigFile.new()
-			progress.load("user://luminary_progress.cfg")
-			stage = int(progress.get_value("progress", "stage", stage)) + 1
-			progress.set_value("progress", "stage", stage)
-			progress.save("user://luminary_progress.cfg")
+		if event.keycode == KEY_ENTER and game_over:
 			get_tree().reload_current_scene()
 			return
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			touch_origin = event.position
-			touch_active = true
-			touch_vector = Vector2.ZERO
+			if event.position.x < get_viewport().get_visible_rect().size.x * 0.52 and move_touch_id == -1:
+				move_touch_id = event.index
+				move_origin = event.position
+			elif event.position.x >= get_viewport().get_visible_rect().size.x * 0.52 and look_touch_id == -1:
+				look_touch_id = event.index
+				look_origin = event.position
 		else:
-			touch_active = false
-			touch_vector = Vector2.ZERO
-	elif event is InputEventScreenDrag and touch_active:
-		var drag_delta: Vector2 = event.position - touch_origin
-		if touch_origin.x < get_viewport().get_visible_rect().size.x * 0.5:
+			if event.index == move_touch_id:
+				move_touch_id = -1
+				touch_vector = Vector2.ZERO
+			if event.index == look_touch_id:
+				look_touch_id = -1
+	elif event is InputEventScreenDrag:
+		if event.index == move_touch_id:
+			var drag_delta: Vector2 = event.position - move_origin
 			touch_vector = Vector2(clampf(drag_delta.x / 85.0, -1.0, 1.0), clampf(drag_delta.y / 85.0, -1.0, 1.0))
-		else:
+		elif event.index == look_touch_id:
 			camera_yaw -= event.relative.x * 0.004
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_yaw -= event.relative.x * 0.004
@@ -660,7 +664,8 @@ func _physics_process(delta: float) -> void:
 	if not player.is_on_floor():
 		vertical_velocity -= 22.0 * delta
 	else:
-		vertical_velocity = minf(vertical_velocity, -0.2)
+		if vertical_velocity < 0.0:
+			vertical_velocity = -0.2
 	player.velocity.y = vertical_velocity
 	player.move_and_slide()
 	if direction.length() > 0.1:
