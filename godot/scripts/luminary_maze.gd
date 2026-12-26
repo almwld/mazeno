@@ -23,6 +23,8 @@ var hud: Label
 var hint: Label
 var gems: Array[Node3D] = []
 var collected := 0
+var gem_target := GEM_TARGET
+var world_built := false
 var score := 0
 var elapsed_seconds := 0.0
 var time_left := ROUND_SECONDS
@@ -62,16 +64,10 @@ func _ready() -> void:
 		stage = int(progress.get_value("progress", "stage", 1))
 		best_score = int(progress.get_value("progress", "best_score", 0))
 	time_left = maxf(35.0, ROUND_SECONDS - float(stage - 1) * 2.0)
+	gem_target = min(GEM_TARGET + maxi(0, stage - 1) * 2, MAZE_SIZE * MAZE_SIZE - 2)
 	rng.randomize()
-	_generate_maze()
-	_build_environment()
-	_build_world()
-	_build_gems()
-	_build_gate()
-	_build_player()
-	_build_guardian()
 	_build_hud()
-	_show_message("LUMINARY MAZE  •  FIND THE 18 CRYSTALS")
+	_show_message("LUMINARY MAZE  •  FIND THE CRYSTALS")
 
 func _generate_maze() -> void:
 	maze.clear()
@@ -99,6 +95,15 @@ func _generate_maze() -> void:
 			maze[current.y + direction.y / 2][current.x + direction.x / 2] = false
 			maze[next_cell.y][next_cell.x] = false
 			stack.append(next_cell)
+	var braid_chance := clampf(0.035 * float(maxi(0, stage - 1)), 0.0, 0.45)
+	if braid_chance > 0.0:
+		for z in range(1, MAZE_SIZE - 1):
+			for x in range(1, MAZE_SIZE - 1):
+				if maze[z][x] and rng.randf() < braid_chance:
+					var horizontal := not maze[z][x - 1] and not maze[z][x + 1]
+					var vertical := not maze[z - 1][x] and not maze[z + 1][x]
+					if horizontal or vertical:
+						maze[z][x] = false
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -107,13 +112,14 @@ func _build_environment() -> void:
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.025, 0.045, 0.12)
-	sky_material.sky_horizon_color = Color(0.30, 0.16, 0.28)
+	var stage_hue := fposmod(0.56 + float(stage - 1) * 0.065, 1.0)
+	sky_material.sky_horizon_color = Color.from_hsv(stage_hue, 0.48, 0.42)
 	sky_material.ground_bottom_color = Color(0.025, 0.035, 0.045)
 	sky_material.ground_horizon_color = Color(0.12, 0.12, 0.17)
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.48, 0.55, 0.72)
+	environment.ambient_light_color = Color.from_hsv(fposmod(stage_hue + 0.08, 1.0), 0.38, 0.62)
 	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = environment
@@ -131,8 +137,9 @@ func _build_world() -> void:
 	ground.position.y = -0.48
 	add_child(ground)
 
-	var hedge_material := _material(Color(0.075, 0.25, 0.15), 0.0, 0.08)
-	var leaf_top_material := _material(Color(0.12, 0.34, 0.19), 0.0, 0.12)
+	var stage_hue := fposmod(0.52 + float(stage - 1) * 0.075, 1.0)
+	var hedge_material := _material(Color.from_hsv(stage_hue, 0.70, 0.42), 0.0, 0.08)
+	var leaf_top_material := _material(Color.from_hsv(fposmod(stage_hue + 0.04, 1.0), 0.64, 0.58), 0.0, 0.12)
 	for z in range(MAZE_SIZE):
 		for x in range(MAZE_SIZE):
 			if maze[z][x]:
@@ -201,7 +208,7 @@ func _build_gems() -> void:
 		for x in range(1, MAZE_SIZE - 1):
 			if not maze[z][x] and Vector2i(x, z) != Vector2i(1, 1) and Vector2i(x, z) != Vector2i(MAZE_SIZE - 2, MAZE_SIZE - 2):
 				candidates.append(Vector2i(x, z))
-	for i in range(min(GEM_TARGET, candidates.size())):
+	for i in range(min(gem_target, candidates.size())):
 		var index := rng.randi_range(0, candidates.size() - 1)
 		var cell: Vector2i = candidates[index]
 		candidates.remove_at(index)
@@ -369,7 +376,7 @@ func _build_hud() -> void:
 	title.add_theme_color_override("font_color", Color(0.55, 0.91, 1.0))
 	menu.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "COLLECT 18 CRYSTALS  •  ESCAPE THE GUARDIAN"
+	subtitle.text = "COLLECT %d CRYSTALS  •  ESCAPE THE GUARDIAN" % gem_target
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 18)
 	subtitle.add_theme_color_override("font_color", Color(0.88, 0.91, 0.98))
@@ -426,6 +433,15 @@ func _build_minimap(layer: CanvasLayer) -> void:
 	minimap.hide()
 
 func _start_game() -> void:
+	if not world_built:
+		_generate_maze()
+		_build_environment()
+		_build_world()
+		_build_gems()
+		_build_gate()
+		_build_player()
+		_build_guardian()
+		world_built = true
 	game_started = true
 	paused = false
 	if start_overlay:
@@ -438,7 +454,7 @@ func _start_game() -> void:
 
 func _update_hud() -> void:
 	if hud:
-		hud.text = "STAGE %02d   SCORE %06d   TIME %02d   GEMS %02d/%02d   BEST %06d" % [stage, score, int(ceil(time_left)), collected, GEM_TARGET, best_score]
+		hud.text = "STAGE %02d   SCORE %06d   TIME %02d   GEMS %02d/%02d   BEST %06d" % [stage, score, int(ceil(time_left)), collected, gem_target, best_score]
 	if hint:
 		hint.text = "DRAG LEFT SIDE TO MOVE  •  DRAG RIGHT SIDE TO LOOK  •  ESCAPE THE GUARDIAN"
 
@@ -513,7 +529,7 @@ func _make_modal(title_text: String, subtitle_text: String) -> Control:
 	box.add_child(subtitle)
 	return overlay
 
-func _finish_run(won: bool) -> void:
+func _finish_run(won: bool, timed_out: bool = false) -> void:
 	if game_over or not game_started:
 		return
 	game_over = true
@@ -529,8 +545,8 @@ func _finish_run(won: bool) -> void:
 	progress.save("user://luminary_progress.cfg")
 	if result_overlay:
 		result_overlay.queue_free()
-	var heading := "MAZE CONQUERED" if won else "THE GUARDIAN FOUND YOU"
-	var detail := "NEXT STAGE %02d   •   SCORE %06d   •   BEST %06d" % [stage, score, best_score] if won else "TIME / CHASE OVER   •   SCORE %06d   •   BEST %06d" % [score, best_score]
+	var heading := "MAZE CONQUERED" if won else ("TIME IS UP" if timed_out else "THE GUARDIAN FOUND YOU")
+	var detail := "NEXT STAGE %02d   •   SCORE %06d   •   BEST %06d" % [stage, score, best_score] if won else "SCORE %06d   •   BEST %06d" % [score, best_score]
 	result_overlay = _make_modal(heading, detail)
 	var action := Button.new()
 	action.text = "NEXT STAGE" if won else "TRY AGAIN"
@@ -629,7 +645,7 @@ func _process(delta: float) -> void:
 	elapsed_seconds += delta
 	time_left = maxf(0.0, time_left - delta)
 	if time_left <= 0.0:
-		_finish_run(false)
+		_finish_run(false, true)
 		return
 	if minimap:
 		minimap.queue_redraw()
@@ -646,10 +662,10 @@ func _process(delta: float) -> void:
 				_update_hud()
 				_show_message("CRYSTAL FOUND  •  %02d / %02d" % [collected, GEM_TARGET])
 	if not game_won and player.global_position.distance_to(gate.global_position) < 2.0:
-		if collected >= GEM_TARGET:
+		if collected >= gem_target:
 			_finish_run(true)
 		else:
-			_show_message("THE GATE NEEDS %d MORE CRYSTALS" % (GEM_TARGET - collected))
+			_show_message("THE GATE NEEDS %d MORE CRYSTALS" % (gem_target - collected))
 	if not game_won and player.global_position.distance_to(guardian.global_position) < 1.35:
 		_finish_run(false)
 
