@@ -1,0 +1,107 @@
+name: Unreal Engine 5 Android ARM64
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_configuration:
+        description: Unreal build configuration
+        required: true
+        type: choice
+        options:
+          - Development
+          - Shipping
+        default: Development
+  push:
+    branches:
+      - main
+    paths:
+      - 'LuminaryMazeUE5.uproject'
+      - 'Source/**'
+      - 'Config/**'
+      - '.github/workflows/unreal-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unreal-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-android:
+    name: Cook, compile and package Android ARM64
+    runs-on: [self-hosted, unreal, android]
+    timeout-minutes: 180
+    env:
+      PROJECT_FILE: LuminaryMazeUE5.uproject
+      BUILD_CONFIGURATION: ${{ inputs.build_configuration || 'Development' }}
+      UE_ROOT: ${{ vars.UNREAL_ENGINE_ROOT }}
+      ANDROID_HOME: ${{ vars.ANDROID_HOME }}
+      ANDROID_SDK_ROOT: ${{ vars.ANDROID_HOME }}
+      JAVA_HOME: ${{ vars.JAVA_HOME }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Validate Unreal and Android toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$PROJECT_FILE"
+          test -n "$UE_ROOT" || { echo "::error::Set repository variable UNREAL_ENGINE_ROOT to the installed Unreal Engine 5.6 directory."; exit 1; }
+          test -x "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" || { echo "::error::RunUAT.sh was not found under UNREAL_ENGINE_ROOT."; exit 1; }
+          test -n "$ANDROID_HOME" || { echo "::error::Set repository variable ANDROID_HOME to the installed Android SDK."; exit 1; }
+          test -d "$ANDROID_HOME/platform-tools" || { echo "::error::Android platform-tools are missing."; exit 1; }
+          test -n "$JAVA_HOME" || { echo "::error::Set repository variable JAVA_HOME to the supported JDK."; exit 1; }
+          test -x "$JAVA_HOME/bin/java" || { echo "::error::Java executable was not found."; exit 1; }
+          "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" -Help >/dev/null
+          "$JAVA_HOME/bin/java" -version
+          echo "Unreal and Android paths are present. Android NDK/SDK compatibility will be validated by Unreal AutomationTool during packaging."
+
+      - name: Package Android ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/dist/unreal"
+          "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
+            -project="$GITHUB_WORKSPACE/$PROJECT_FILE" \
+            -noP4 \
+            -utf8output \
+            -unattended \
+            -build \
+            -cook \
+            -stage \
+            -pak \
+            -package \
+            -archive \
+            -archivedirectory="$GITHUB_WORKSPACE/dist/unreal" \
+            -platform=Android \
+            -clientconfig="$BUILD_CONFIGURATION" \
+            -cookflavor=ASTC \
+            -target= LuminaryMazeUE5 \
+            -compile
+
+      - name: Verify packaged output
+        shell: bash
+        run: |
+          set -euo pipefail
+          find dist/unreal -type f -print
+          APK="$(find dist/unreal -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Unreal AutomationTool completed without producing an APK."
+            exit 1
+          fi
+          test -s "$APK"
+          sha256sum "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+      - name: Upload Unreal Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuminaryMaze-Unreal-Android-ARM64
+          path: dist/unreal/**
+          if-no-files-found: error
+          retention-days: 14
