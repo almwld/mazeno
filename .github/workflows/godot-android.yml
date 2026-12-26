@@ -87,6 +87,40 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Publish APK to Appetize
+        if: success()
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$APPETIZE_API_TOKEN" ]; then
+            echo "::warning::APPETIZE_API_TOKEN is unavailable; skipping Appetize upload."
+            echo "- Appetize: skipped (secret unavailable)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          response="$(mktemp)"
+          curl --silent --show-error --fail --request POST \
+            "https://api.appetize.io/v1/apps" \
+            --header "X-API-KEY: $APPETIZE_API_TOKEN" \
+            --form "file=@dist/NightCity-Android-arm64.apk" \
+            --form "platform=android" \
+            --form "note=Night City Android - $GITHUB_SHA" \
+            --output "$response"
+          public_key="$(jq -r '.publicKey // empty' "$response")"
+          if [ -z "$public_key" ]; then
+            echo "Appetize upload returned no publicKey."
+            cat "$response"
+            exit 1
+          fi
+          app_url="https://appetize.io/app/$public_key"
+          echo "app_url=$app_url" >> "$GITHUB_OUTPUT"
+          {
+            echo "- Appetize: uploaded successfully"
+            echo "- Preview: $app_url"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Appetize preview: $app_url"
+          rm -f "$response"
+
       - name: Build summary
         if: always()
         run: |
