@@ -345,9 +345,15 @@ func _build_hud() -> void:
 	start_overlay = Control.new()
 	start_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(start_overlay)
+	var splash := TextureRect.new()
+	splash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash.texture = load("res://assets/LuminaryMaze-ChaseScene.svg")
+	splash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	splash.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	start_overlay.add_child(splash)
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.015, 0.035, 0.075, 0.88)
+	shade.color = Color(0.015, 0.035, 0.075, 0.58)
 	start_overlay.add_child(shade)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
