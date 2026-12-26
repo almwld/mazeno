@@ -46,15 +46,37 @@ jobs:
             {
               echo "## Unity Build Automation is not configured"
               echo ""
-              echo "Add the following GitHub Actions secrets after linking this repository in Unity Dashboard:"
+              echo "Add the following GitHub Actions secrets:"
               for name in "${missing[@]}"; do echo "- `$name`"; done
-              echo ""
-              echo "The configured target must be the Android ARM64 APK target on branch `main`."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::Unity Build Automation secrets are incomplete."
             exit 1
           fi
           echo "Unity Build Automation credentials are present." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify Service Account authentication and project access
+        shell: bash
+        env:
+          UNITY_SA_KEY_ID: ${{ secrets.UNITY_SA_KEY_ID }}
+          UNITY_SA_SECRET_KEY: ${{ secrets.UNITY_SA_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          endpoint="https://build-automation.services.api.unity.com/v2/orgs/18968574372051/projects/82c86c05-7225-4459-a83f-e350bc7af405/buildtargets/luminary-maze-android/builds?per_page=1"
+          http_code="$(curl -sS -u "${UNITY_SA_KEY_ID}:${UNITY_SA_SECRET_KEY}" \
+            -H 'Accept: application/json' \
+            -o "$response_file" -w '%{http_code}' \
+            --connect-timeout 15 --max-time 45 "$endpoint")"
+          if [[ ! "$http_code" =~ ^2 ]]; then
+            detail="$(jq -r '.detail // .title // empty' "$response_file" 2>/dev/null || true)"
+            request_id="$(jq -r '.requestId // empty' "$response_file" 2>/dev/null || true)"
+            echo "::error::Unity Service Account preflight failed (HTTP $http_code). ${detail:-No detail returned.}"
+            if [[ -n "$request_id" ]]; then echo "::error::Unity request ID: $request_id"; fi
+            echo "The credentials could not read build history for this project; the build trigger was not attempted." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Unity API v2 accepted the Service Account credentials and allowed build-history access." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Trigger and wait for Android ARM64 cloud build
         id: arm64
@@ -65,9 +87,11 @@ jobs:
           build_target_id: "luminary-maze-android"
           unity_service_account_key_id: ${{ secrets.UNITY_SA_KEY_ID }}
           unity_service_account_secret_key: ${{ secrets.UNITY_SA_SECRET_KEY }}
+          api_url: "https://build-automation.services.api.unity.com/v2"
           branch: main
           clean: ${{ inputs.clean }}
           wait_for_completion: true
+          poll_interval_seconds: 30
           timeout_minutes: 120
 
       - name: Verify final cloud build status
