@@ -35,6 +35,7 @@ var paused := false
 var result_overlay: Control
 var minimap: Control
 var mobile_controls: Control
+var ui_layer: CanvasLayer
 var pause_button: Button
 var jump_button: Button
 var dodge_button: Button
@@ -320,6 +321,7 @@ func _build_guardian() -> void:
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	ui_layer = layer
 	add_child(layer)
 	hud = Label.new()
 	hud.position = Vector2(28, 22)
@@ -450,7 +452,7 @@ func _dodge() -> void:
 	dodge_cooldown = DODGE_COOLDOWN
 
 func _toggle_pause() -> void:
-	if not game_started or game_won:
+	if not game_started or game_over:
 		return
 	paused = not paused
 	if paused:
@@ -478,7 +480,7 @@ func _make_modal(title_text: String, subtitle_text: String) -> Control:
 	var overlay := Control.new()
 	overlay.name = "GameModal"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	get_tree().current_scene.add_child(overlay)
+	ui_layer.add_child(overlay)
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.01, 0.025, 0.06, 0.88)
