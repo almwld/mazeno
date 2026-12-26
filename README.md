@@ -1,33 +1,34 @@
 # Luminary Maze — Twilight Gardens
 
-A third-person fantasy maze adventure built with **Godot 4.4.1** for Android ARM64. Luminary Maze is a world of dense living hedges, twilight gardens, warm lanterns, glowing crystals, a horned guardian, and a sealed magical exit — **not** an open-world street city.
+**Target engine: Unreal Engine 5.6 (C++).** Luminary Maze is being migrated to a high-fidelity third-person fantasy maze adventure for Android ARM64. The intended experience features dense twilight gardens, a blue-armored hero, a horned guardian, collectible crystals, a magical exit, and cinematic lighting.
 
-## Current gameplay foundation
+## Unreal Engine 5 project
 
-- Procedurally generated hedge maze with connected paths.
-- Third-person hero movement and follow camera.
-- Independent multi-touch movement and camera controls, plus dedicated jump, dodge, and pause actions.
-- A 60-second timed run, score and best-score tracking, stage progression, and win/loss result screens.
-- A live minimap showing the hero, guardian, and exit.
-- Eighteen collectible crystals placed through the maze.
-- A magical exit gate that only accepts the required crystal count.
-- A horned guardian that pursues the hero using grid pathfinding.
-- Twilight lighting, garden lanterns, crystal glow, and perimeter trees.
-- Godot GL Compatibility renderer for broad Android device support.
+The Unreal project descriptor is `LuminaryMazeUE5.uproject`. Its initial C++ foundation is under `Source/LuminaryMazeUE5/` and currently includes:
 
-This is an original fantasy adventure. It does not use GTA assets, branding, characters, maps, or proprietary code.
+- Unreal Engine 5.6 game and editor targets.
+- A runtime game module and game mode.
+- A procedural 21×21 DFS maze generator.
+- Instanced ground and hedge-wall geometry to reduce draw-call overhead.
+- A player start placed at the maze entrance.
 
-## Android build
+**Migration status:** this is the initial engine foundation, not a finished or device-tested game. Character animation, guardian AI, combat/chase tuning, crystal collection, gate logic, HUD, touch controls, art assets, audio, performance profiling, and Android packaging still need to be implemented and validated in Unreal.
 
-Every push to `main` that changes `godot/**` or the Android workflow starts **Luminary Maze — Godot Android APK**. You can also start it manually from **Actions → Luminary Maze — Godot Android APK → Run workflow**.
+## Android build requirements
 
-The workflow installs Java 17, Android SDK components, Godot 4.4.1 and matching export templates, then exports `LuminaryMaze-Android-arm64.apk`. The APK is uploaded as a workflow artifact and published to Appetize when `APPETIZE_API_TOKEN` is configured.
+Unreal Android packaging requires a compatible installed Unreal Engine version, its Android platform support, and the matching Android SDK/NDK/JDK toolchain. A normal GitHub-hosted runner does not include Unreal Engine. The Android pipeline must run on a licensed, provisioned Unreal-capable build machine or a compatible managed build service. Do not treat the previous Godot export as an Unreal build.
 
-## Controls
+## Godot fallback
 
-- Desktop: WASD / arrow keys to move; hold right mouse button and drag to look.
-- Android: drag the left half to move; drag the right half with another finger to rotate the camera. Use JUMP, DODGE, and pause controls on the right.
+The previous Godot project remains under `godot/` as a preserved fallback and reference until the Unreal project can be built and tested on Android. Its existing APK is not an Unreal Engine build.
 
-## Project
+## Original game direction
 
-Open the `godot/` directory with Godot 4.4.1. The repository's Unity files are legacy content and are not part of this game's build pipeline.
+- Third-person fantasy maze adventure, not an open-world city.
+- 21×21 procedural hedge maze, growing difficulty, and stage progression.
+- Blue/silver hero with a glowing chest star and cape.
+- Dark armored horned guardian that hunts the player.
+- Cyan/purple crystals, lantern-lit garden paths, and a sealed exit portal.
+- Mobile touch movement, camera, jump, dodge, HUD, minimap, win/loss and retry flow.
+
+See [the Unreal migration plan](Documentation/UNREAL_MIGRATION.md) for implementation order and build constraints.
