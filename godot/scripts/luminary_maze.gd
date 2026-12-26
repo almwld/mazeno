@@ -28,6 +28,8 @@ var touch_active := false
 var guardian_repath := 0.0
 var guardian_path: Array[Vector2i] = []
 var game_won := false
+var game_started := false
+var start_overlay: Control
 var message_timer := 0.0
 var gate: Node3D
 
@@ -314,6 +316,45 @@ func _build_hud() -> void:
 	hint.add_theme_color_override("font_color", Color(0.94, 0.84, 0.65))
 	layer.add_child(hint)
 	_update_hud()
+	start_overlay = Control.new()
+	start_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(start_overlay)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.015, 0.035, 0.075, 0.88)
+	start_overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	start_overlay.add_child(center)
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 22)
+	menu.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(menu)
+	var title := Label.new()
+	title.text = "LUMINARY MAZE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color(0.55, 0.91, 1.0))
+	menu.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "COLLECT 18 CRYSTALS  •  ESCAPE THE GUARDIAN"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 18)
+	subtitle.add_theme_color_override("font_color", Color(0.88, 0.91, 0.98))
+	menu.add_child(subtitle)
+	var start_button := Button.new()
+	start_button.text = "ENTER THE MAZE"
+	start_button.custom_minimum_size = Vector2(280, 64)
+	start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	start_button.add_theme_font_size_override("font_size", 24)
+	start_button.pressed.connect(_start_game)
+	menu.add_child(start_button)
+
+func _start_game() -> void:
+	game_started = true
+	if start_overlay:
+		start_overlay.hide()
+	_show_message("COLLECT THE 18 CRYSTALS  •  FIND THE EXIT")
 
 func _update_hud() -> void:
 	if hud:
@@ -365,6 +406,9 @@ func _show_message(value: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ENTER and not game_started:
+			_start_game()
+			return
 		if event.keycode == KEY_R:
 			get_tree().reload_current_scene()
 			return
@@ -394,6 +438,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_yaw -= event.relative.x * 0.004
 
 func _process(delta: float) -> void:
+	if not game_started:
+		return
 	if not game_won:
 		elapsed_seconds += delta
 	for i in range(gems.size() - 1, -1, -1):
@@ -421,7 +467,7 @@ func _process(delta: float) -> void:
 		_show_message("THE GUARDIAN FOUND YOU  •  TRY AGAIN")
 
 func _physics_process(delta: float) -> void:
-	if game_won:
+	if not game_started or game_won:
 		return
 	var input_vector := Vector2.ZERO
 	input_vector.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
