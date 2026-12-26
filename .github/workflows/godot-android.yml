@@ -1,4 +1,4 @@
-name: Night City - Godot Android APK
+name: Luminary Maze - Godot Android APK
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: night-city-godot-android
+  group: luminary-maze-godot-android
   cancel-in-progress: false
 
 jobs:
@@ -71,19 +71,19 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p dist
-          godot --headless --path godot --export-debug "Android" ../dist/NightCity-Android-arm64.apk
+          godot --headless --path godot --export-debug "Android" ../dist/LuminaryMaze-Android-arm64.apk
 
       - name: Verify APK
         run: |
-          test -s dist/NightCity-Android-arm64.apk
-          file dist/NightCity-Android-arm64.apk
-          sha256sum dist/NightCity-Android-arm64.apk
+          test -s dist/LuminaryMaze-Android-arm64.apk
+          file dist/LuminaryMaze-Android-arm64.apk
+          sha256sum dist/LuminaryMaze-Android-arm64.apk
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: NightCity-Android-ARM64
-          path: dist/NightCity-Android-arm64.apk
+          name: LuminaryMaze-Android-ARM64
+          path: dist/LuminaryMaze-Android-arm64.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -102,9 +102,9 @@ jobs:
           curl --silent --show-error --fail --request POST \
             "https://api.appetize.io/v1/apps" \
             --header "X-API-KEY: $APPETIZE_API_TOKEN" \
-            --form "file=@dist/NightCity-Android-arm64.apk" \
+            --form "file=@dist/LuminaryMaze-Android-arm64.apk" \
             --form "platform=android" \
-            --form "note=Night City Android - $GITHUB_SHA" \
+            --form "note=Luminary Maze Android - $GITHUB_SHA" \
             --output "$response"
           public_key="$(jq -r '.publicKey // empty' "$response")"
           if [ -z "$public_key" ]; then
@@ -125,11 +125,11 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Night City - Godot Android"
+            echo "## Luminary Maze - Godot Android"
             echo ""
             echo "- Engine: Godot 4.4.1"
             echo "- Target: Android ARM64"
-            if [ -s dist/NightCity-Android-arm64.apk ]; then
+            if [ -s dist/LuminaryMaze-Android-arm64.apk ]; then
               echo "- APK: generated and uploaded as workflow artifact"
             else
               echo "- APK: not generated; inspect the failed export step"
