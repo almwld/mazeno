@@ -1,6 +1,6 @@
-# Night City — Twilight Gardens
+# Luminary Maze — Twilight Gardens
 
-A third-person fantasy maze adventure built with **Godot 4.4.1** for Android ARM64. Night City is a world of dense living hedges, twilight gardens, warm lanterns, glowing crystals, a horned guardian, and a sealed magical exit — **not** an open-world street city.
+A third-person fantasy maze adventure built with **Godot 4.4.1** for Android ARM64. Luminary Maze is a world of dense living hedges, twilight gardens, warm lanterns, glowing crystals, a horned guardian, and a sealed magical exit — **not** an open-world street city.
 
 ## Current gameplay foundation
 
@@ -17,9 +17,9 @@ This is an original fantasy adventure. It does not use GTA assets, branding, cha
 
 ## Android build
 
-Every push to `main` that changes `godot/**` or the Android workflow starts **Night City — Godot Android APK**. You can also start it manually from **Actions → Night City — Godot Android APK → Run workflow**.
+Every push to `main` that changes `godot/**` or the Android workflow starts **Luminary Maze — Godot Android APK**. You can also start it manually from **Actions → Luminary Maze — Godot Android APK → Run workflow**.
 
-The workflow installs Java 17, Android SDK components, Godot 4.4.1 and matching export templates, then exports `NightCity-Android-arm64.apk`. The APK is uploaded as a workflow artifact and published to Appetize when `APPETIZE_API_TOKEN` is configured.
+The workflow installs Java 17, Android SDK components, Godot 4.4.1 and matching export templates, then exports `LuminaryMaze-Android-arm64.apk`. The APK is uploaded as a workflow artifact and published to Appetize when `APPETIZE_API_TOKEN` is configured.
 
 ## Controls
 
