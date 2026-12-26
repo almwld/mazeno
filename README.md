@@ -6,7 +6,9 @@ A third-person fantasy maze adventure built with **Godot 4.4.1** for Android ARM
 
 - Procedurally generated hedge maze with connected paths.
 - Third-person hero movement and follow camera.
-- Touch-drag controls for Android and keyboard controls for desktop testing.
+- Independent multi-touch movement and camera controls, plus dedicated jump, dodge, and pause actions.
+- A 60-second timed run, score and best-score tracking, stage progression, and win/loss result screens.
+- A live minimap showing the hero, guardian, and exit.
 - Eighteen collectible crystals placed through the maze.
 - A magical exit gate that only accepts the required crystal count.
 - A horned guardian that pursues the hero using grid pathfinding.
@@ -24,7 +26,7 @@ The workflow installs Java 17, Android SDK components, Godot 4.4.1 and matching 
 ## Controls
 
 - Desktop: WASD / arrow keys to move; hold right mouse button and drag to look.
-- Android: drag the left half of the screen to move; drag the right half to rotate the camera.
+- Android: drag the left half to move; drag the right half with another finger to rotate the camera. Use JUMP, DODGE, and pause controls on the right.
 
 ## Project
 
