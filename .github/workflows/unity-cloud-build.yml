@@ -54,7 +54,7 @@ jobs:
           fi
           echo "Unity Build Automation credentials are present." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify Service Account identity, then project access
+      - name: Diagnose Service Account identity and project access
         shell: bash
         env:
           UNITY_SA_KEY_ID: ${{ secrets.UNITY_SA_KEY_ID }}
@@ -65,38 +65,51 @@ jobs:
           response_file="$(mktemp)"
           trap 'rm -f "$response_file"' EXIT
 
-          check_endpoint() {
+          probe_endpoint() {
             local label="$1"
             local url="$2"
-            local http_code detail request_id
+            local http_code detail request_id error_type error_code
             : > "$response_file"
             http_code="$(curl -sS -u "${UNITY_SA_KEY_ID}:${UNITY_SA_SECRET_KEY}" \
               -H 'Accept: application/json' \
               -o "$response_file" -w '%{http_code}' \
               --connect-timeout 15 --max-time 45 "$url")"
-            if [[ ! "$http_code" =~ ^2 ]]; then
-              detail="$(jq -r '.detail // .title // empty' "$response_file" 2>/dev/null || true)"
-              request_id="$(jq -r '.requestId // empty' "$response_file" 2>/dev/null || true)"
-              echo "::error::$label failed (HTTP $http_code). ${detail:-No detail returned.}"
-              if [[ -n "$request_id" ]]; then echo "::error::Unity request ID: $request_id"; fi
-              return 1
-            fi
-            echo "$label succeeded (HTTP $http_code)."
+            detail="$(jq -r '.detail // .title // empty' "$response_file" 2>/dev/null || true)"
+            request_id="$(jq -r '.requestId // empty' "$response_file" 2>/dev/null || true)"
+            error_type="$(jq -r '.type // empty' "$response_file" 2>/dev/null || true)"
+            error_code="$(jq -r '.code // empty' "$response_file" 2>/dev/null || true)"
+            echo "$label: HTTP $http_code"
+            if [[ -n "$detail" ]]; then echo "$label detail: $detail"; fi
+            if [[ -n "$error_type" ]]; then echo "$label error type: $error_type"; fi
+            if [[ -n "$error_code" ]]; then echo "$label error code: $error_code"; fi
+            if [[ -n "$request_id" ]]; then echo "$label request ID: $request_id"; fi
+            printf '%s' "$http_code"
           }
 
-          echo "Checking credential identity independently of project permissions..."
-          if ! check_endpoint "Service Account identity check (/users/me)" "$base/users/me"; then
-            echo "Authentication failed at /users/me; project access was not tested and no build was triggered." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
+          echo "Probe 1: documented authenticated-user endpoint."
+          identity_status="$(probe_endpoint "Identity (/users/me)" "$base/users/me")"
+          if [[ "$identity_status" =~ ^2 ]]; then
+            echo "Unity accepted the service-account credentials on /users/me." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The documented /users/me probe returned HTTP $identity_status; continuing to the independent project authorization probe."
+            echo "Identity endpoint returned HTTP $identity_status; project access is tested independently below." >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "Unity accepted the service-account credentials." >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Checking access to the configured project's build history..."
-          if ! check_endpoint "Project build-history access" "$base/orgs/18968574372051/projects/82c86c05-7225-4459-a83f-e350bc7af405/buildtargets/luminary-maze-android/builds?per_page=1"; then
-            echo "Authentication succeeded, but project/build-target authorization failed. No build was triggered." >> "$GITHUB_STEP_SUMMARY"
+          echo "Probe 2: project details endpoint."
+          project_status="$(probe_endpoint "Project details" "$base/orgs/18968574372051/projects/82c86c05-7225-4459-a83f-e350bc7af405")"
+          if [[ ! "$project_status" =~ ^2 ]]; then
+            echo "::error::Project details access failed (HTTP $project_status). No build was triggered."
+            echo "Project details access failed with HTTP $project_status. No Unity build was triggered." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Service Account authentication and project build-history access both succeeded." >> "$GITHUB_STEP_SUMMARY"
+          echo "Probe 3: build-target history endpoint."
+          target_status="$(probe_endpoint "Build-target history" "$base/orgs/18968574372051/projects/82c86c05-7225-4459-a83f-e350bc7af405/buildtargets/luminary-maze-android/builds?per_page=1")"
+          if [[ ! "$target_status" =~ ^2 ]]; then
+            echo "::error::Build-target history access failed (HTTP $target_status). No build was triggered."
+            echo "Project is readable, but build-target history access failed with HTTP $target_status. No Unity build was triggered." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Project and build-target read access verified. Proceeding to the cloud build action." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Trigger and wait for Android ARM64 cloud build
         id: arm64
