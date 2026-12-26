@@ -99,8 +99,8 @@ func _generate_maze() -> void:
 		for z in range(1, MAZE_SIZE - 1):
 			for x in range(1, MAZE_SIZE - 1):
 				if maze[z][x] and rng.randf() < braid_chance:
-					var horizontal := not maze[z][x - 1] and not maze[z][x + 1]
-					var vertical := not maze[z - 1][x] and not maze[z + 1][x]
+					var horizontal: bool = not maze[z][x - 1] and not maze[z][x + 1]
+					var vertical: bool = not maze[z - 1][x] and not maze[z + 1][x]
 					if horizontal or vertical:
 						maze[z][x] = false
 
