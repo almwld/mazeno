@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07172B"/><stop offset=".55" stop-color="#102F4C"/><stop offset="1" stop-color="#050D1C"/></linearGradient>
+ <radialGradient id="portal"><stop stop-color="#C7FBFF"/><stop offset=".28" stop-color="#42D8F4"/><stop offset=".72" stop-color="#0879D5"/><stop offset="1" stop-color="#10234B"/></radialGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B8F7FF"/><stop offset=".45" stop-color="#38C9F2"/><stop offset="1" stop-color="#1264B8"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF9D9"/><stop offset=".5" stop-color="#FFD36C"/><stop offset="1" stop-color="#E68B2E"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#657D96"/><stop offset=".48" stop-color="#283D56"/><stop offset="1" stop-color="#111D31"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="round"><rect x="14" y="14" width="484" height="484" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#round)">
+ <rect width="512" height="512" fill="url(#night)"/>
+ <circle cx="368" cy="116" r="44" fill="#D9F7FF" opacity=".9"/>
+ <circle cx="368" cy="116" r="58" fill="#74CFFF" opacity=".12"/>
+ <path d="M0 268L70 184 128 241 192 166 255 244 324 174 405 239 512 154V512H0Z" fill="#0A2138"/>
+ <path d="M0 340L88 260 156 320 237 228 311 316 398 246 512 334V512H0Z" fill="#123A50"/>
+ <path d="M260 266V194a94 94 0 0 1 188 0v95h-24v-95a70 70 0 0 0-140 0v95z" fill="#263F5C" stroke="#6BCDF4" stroke-width="8"/>
+ <ellipse cx="354" cy="229" rx="61" ry="72" fill="url(#portal)" filter="url(#glow)"/>
+ <ellipse cx="354" cy="229" rx="43" ry="55" fill="none" stroke="#C8FBFF" stroke-width="4" opacity=".8"/>
+ <path d="M0 394Q120 344 238 390T512 372V512H0Z" fill="#183F39"/>
+ <path d="M0 430Q110 386 230 426T512 405V512H0Z" fill="#27634A"/>
+ <path d="M0 464Q130 416 256 462T512 442V512H0Z" fill="#3D8754"/>
+ <!-- stone guardian -->
+ <path d="M73 236L102 194 149 185 182 213 194 269 174 326 133 351 91 326 63 278Z" fill="url(#stone)" stroke="#91A9B9" stroke-width="5"/>
+ <path d="M84 225L105 181 148 175 172 208 154 240 106 245Z" fill="#526B82"/>
+ <path d="M90 258L119 247 139 258 157 246 173 264 164 293 135 310 105 294Z" fill="#17273B"/>
+ <path d="M103 263L123 256 120 270 102 276Z M143 256L162 262 164 276 145 270Z" fill="#FF4E58" filter="url(#glow)"/>
+ <path d="M119 309L140 315 151 307" fill="none" stroke="#FF855D" stroke-width="6" stroke-linecap="round"/>
+ <path d="M82 288L42 325 54 352 97 334 M169 291L203 326 188 350 158 333" fill="#31465B" stroke="#7892A5" stroke-width="5"/>
+ <!-- runner silhouette -->
+ <path d="M286 260Q307 224 341 236L365 259 356 294 324 306 297 288Z" fill="#E7A56C"/>
+ <path d="M289 255Q295 211 338 213Q374 219 373 251L353 264 333 246 310 267Z" fill="#6A3F34"/>
+ <path d="M305 272L344 270 371 309 350 365 319 385 283 348Z" fill="#1264B8" stroke="#80E8FF" stroke-width="6"/>
+ <path d="M300 298L270 328 238 314 222 327 264 358 314 333 M350 308L385 331 405 309 418 322 390 363 347 351" fill="#168BD0" stroke="#8CEEFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M321 365L294 405 262 441 278 455 325 427 353 389 M348 361L368 401 398 425 386 443 340 421 322 392" fill="#172A46" stroke="#A9DCEB" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M345 297L358 307 350 319 336 310Z" fill="#FFF4C6"/>
+ <path d="M335 300L346 306" stroke="#17304A" stroke-width="4" stroke-linecap="round"/>
+ <!-- lantern and star -->
+ <path d="M400 346L400 369Q400 379 410 379H434Q444 379 444 369V346Z" fill="#A85D28" stroke="#FFE3A0" stroke-width="4"/>
+ <path d="M406 346V336a16 16 0 0 1 32 0v10" fill="none" stroke="#FFE3A0" stroke-width="5"/>
+ <path d="M422 350L429 362 422 373 415 362Z" fill="#FFF1A6" filter="url(#glow)"/>
+ <path d="M331 270L342 278 353 270 349 284 360 292 345 291 341 306 336 292 321 291 333 283Z" fill="url(#gold)" filter="url(#glow)"/>
+ <!-- grass blades and flowers -->
+ <g stroke="#A8E6A0" stroke-width="5" stroke-linecap="round"><path d="M24 450l-8-29m8 29 10-26m35 30-3-34m3 34 15-27m356 21-4-30m4 30 14-27m34 25-2-34m2 34 13-26"/></g>
+ <g fill="#F7E8B2"><circle cx="48" cy="416" r="5"/><circle cx="74" cy="435" r="4"/><circle cx="465" cy="413" r="5"/></g>
+ <g fill="#64DDF8" filter="url(#glow)"><path d="M54 367l20-31 20 31-20 31z"/><path d="M449 370l15-23 15 23-15 23z"/></g>
+ <path d="M25 486Q256 467 487 486" fill="none" stroke="#55DDF8" stroke-width="5" opacity=".85"/>
+</g>
+<rect x="14" y="14" width="484" height="484" rx="112" fill="none" stroke="#6DEBFF" stroke-width="5"/>
+</svg>
