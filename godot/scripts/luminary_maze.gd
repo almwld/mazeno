@@ -34,6 +34,7 @@ var dodge_direction := Vector3.ZERO
 var paused := false
 var result_overlay: Control
 var minimap: Control
+var mobile_controls: Control
 var pause_button: Button
 var jump_button: Button
 var dodge_button: Button
@@ -45,6 +46,7 @@ var touch_active := false
 var guardian_repath := 0.0
 var guardian_path: Array[Vector2i] = []
 var game_won := false
+var game_over := false
 var game_started := false
 var start_overlay: Control
 var message_timer := 0.0
@@ -385,6 +387,8 @@ func _build_mobile_controls(layer: CanvasLayer) -> void:
 	controls.alignment = BoxContainer.ALIGNMENT_END
 	controls.add_theme_constant_override("separation", 12)
 	layer.add_child(controls)
+	mobile_controls = controls
+	mobile_controls.hide()
 	jump_button = Button.new()
 	jump_button.text = "JUMP"
 	jump_button.custom_minimum_size = Vector2(92, 76)
@@ -408,12 +412,17 @@ func _build_minimap(layer: CanvasLayer) -> void:
 	minimap.set_script(load("res://scripts/maze_minimap.gd"))
 	minimap.set("game", self)
 	layer.add_child(minimap)
+	minimap.hide()
 
 func _start_game() -> void:
 	game_started = true
 	paused = false
 	if start_overlay:
 		start_overlay.hide()
+	if mobile_controls:
+		mobile_controls.show()
+	if minimap:
+		minimap.show()
 	_show_message("COLLECT THE 18 CRYSTALS  •  FIND THE EXIT")
 
 func _update_hud() -> void:
@@ -494,8 +503,9 @@ func _make_modal(title_text: String, subtitle_text: String) -> Control:
 	return overlay
 
 func _finish_run(won: bool) -> void:
-	if game_won or not game_started:
+	if game_over or not game_started:
 		return
+	game_over = true
 	game_won = won
 	if won:
 		score += int(ceil(time_left)) * 2
@@ -599,7 +609,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_yaw -= event.relative.x * 0.004
 
 func _process(delta: float) -> void:
-	if not game_started or paused or game_won:
+	if not game_started or paused or game_over:
 		return
 	elapsed_seconds += delta
 	time_left = maxf(0.0, time_left - delta)
@@ -629,7 +639,7 @@ func _process(delta: float) -> void:
 		_finish_run(false)
 
 func _physics_process(delta: float) -> void:
-	if not game_started or paused or game_won:
+	if not game_started or paused or game_over:
 		return
 	var input_vector := Vector2.ZERO
 	input_vector.x = float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
@@ -670,7 +680,7 @@ func _update_camera(delta: float) -> void:
 	camera.look_at(player.global_position + Vector3(0, 0.9, 0), Vector3.UP)
 
 func _update_guardian(delta: float) -> void:
-	if paused or game_won:
+	if paused or game_over:
 		return
 	guardian_repath -= delta
 	if guardian_repath <= 0.0:
