@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="Luminary Maze"
+config/icon="res://assets/LuminaryMaze-AppIcon.svg"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="A third-person mobile fantasy maze adventure through twilight gardens, with a horned guardian, crystals, and a magical exit."
