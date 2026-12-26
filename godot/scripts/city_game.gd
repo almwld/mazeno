@@ -204,9 +204,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_active = false
 			touch_vector = Vector2.ZERO
 	elif event is InputEventScreenDrag and touch_active:
-		var delta := event.position - touch_origin
+		var drag_delta: Vector2 = event.position - touch_origin
 		if touch_origin.x < get_viewport().get_visible_rect().size.x * 0.5:
-			touch_vector = Vector2(clampf(delta.x / 85.0, -1.0, 1.0), clampf(delta.y / 85.0, -1.0, 1.0))
+			touch_vector = Vector2(clampf(drag_delta.x / 85.0, -1.0, 1.0), clampf(drag_delta.y / 85.0, -1.0, 1.0))
 		else:
 			camera_yaw -= event.relative.x * 0.004
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
