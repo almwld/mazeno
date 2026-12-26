@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://scripts/city_game.gd" id="1"]
 
-[node name="NightCity" type="Node3D"]
+[node name="LuminaryMaze" type="Node3D"]
 script = ExtResource("1")
