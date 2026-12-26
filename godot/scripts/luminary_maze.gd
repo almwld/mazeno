@@ -48,7 +48,6 @@ var look_touch_id := -1
 var move_origin := Vector2.ZERO
 var look_origin := Vector2.ZERO
 var touch_vector := Vector2.ZERO
-var touch_active := false
 var guardian_repath := 0.0
 var guardian_path: Array[Vector2i] = []
 var game_won := false
@@ -281,6 +280,57 @@ func _build_player() -> void:
 	shoulder.material_override = _material(Color(0.12, 0.23, 0.38))
 	shoulder.position = Vector3(0, 0.38, 0)
 	player.add_child(shoulder)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.34
+	head_mesh.height = 0.68
+	head.mesh = head_mesh
+	head.material_override = _material(Color(0.78, 0.53, 0.38))
+	head.position = Vector3(0, 0.88, 0.02)
+	player.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.35
+	hair_mesh.height = 0.34
+	hair.mesh = hair_mesh
+	hair.scale = Vector3(1.0, 0.55, 1.0)
+	hair.material_override = _material(Color(0.12, 0.075, 0.065))
+	hair.position = Vector3(0, 1.12, 0.0)
+	player.add_child(hair)
+	var cape := MeshInstance3D.new()
+	var cape_mesh := BoxMesh.new()
+	cape_mesh.size = Vector3(0.92, 1.12, 0.10)
+	cape.mesh = cape_mesh
+	cape.material_override = _material(Color(0.035, 0.22, 0.48), 0.15, 0.25)
+	cape.position = Vector3(0, -0.12, -0.39)
+	cape.rotation_degrees = Vector3(-9, 0, 0)
+	player.add_child(cape)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.14
+		arm_mesh.height = 0.78
+		arm.mesh = arm_mesh
+		arm.material_override = _material(Color(0.12, 0.48, 0.72))
+		arm.position = Vector3(side * 0.48, 0.02, 0)
+		arm.rotation_degrees = Vector3(0, 0, side * -16.0)
+		player.add_child(arm)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.16
+		leg_mesh.height = 0.72
+		leg.mesh = leg_mesh
+		leg.material_override = _material(Color(0.075, 0.14, 0.25), 0.12)
+		leg.position = Vector3(side * 0.19, -0.62, 0)
+		player.add_child(leg)
+	var star := MeshInstance3D.new()
+	var star_mesh := PrismMesh.new()
+	star_mesh.size = Vector3(0.30, 0.34, 0.12)
+	star.mesh = star_mesh
+	star.material_override = _material(Color(1.0, 0.78, 0.32), 0.0, 1.6)
+	star.position = Vector3(0, 0.22, 0.45)
+	star.rotation_degrees = Vector3(0, 0, 45)
+	player.add_child(star)
 	add_child(player)
 
 	camera = Camera3D.new()
@@ -324,6 +374,31 @@ func _build_guardian() -> void:
 	eyes.material_override = _material(Color(1.0, 0.12, 0.08), 0.0, 2.0)
 	eyes.position = Vector3(0, 0.48, -0.52)
 	guardian.add_child(eyes)
+	var skull := MeshInstance3D.new()
+	var skull_mesh := SphereMesh.new()
+	skull_mesh.radius = 0.48
+	skull_mesh.height = 0.82
+	skull.mesh = skull_mesh
+	skull.material_override = _material(Color(0.28, 0.20, 0.30), 0.18, 0.12)
+	skull.position = Vector3(0, 0.66, -0.02)
+	guardian.add_child(skull)
+	for side in [-1.0, 1.0]:
+		var armor := MeshInstance3D.new()
+		var armor_mesh := BoxMesh.new()
+		armor_mesh.size = Vector3(0.55, 0.42, 0.68)
+		armor.mesh = armor_mesh
+		armor.material_override = _material(Color(0.30, 0.36, 0.46), 0.48, 0.08)
+		armor.position = Vector3(side * 0.48, 0.34, 0.02)
+		armor.rotation_degrees = Vector3(0, 0, side * -12.0)
+		guardian.add_child(armor)
+	var core := MeshInstance3D.new()
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.19
+	core_mesh.height = 0.38
+	core.mesh = core_mesh
+	core.material_override = _material(Color(1.0, 0.08, 0.06), 0.0, 2.8)
+	core.position = Vector3(0, 0.12, -0.57)
+	guardian.add_child(core)
 	add_child(guardian)
 
 func _build_hud() -> void:
@@ -660,7 +735,7 @@ func _process(delta: float) -> void:
 				collected += 1
 				score += 100
 				_update_hud()
-				_show_message("CRYSTAL FOUND  •  %02d / %02d" % [collected, GEM_TARGET])
+				_show_message("CRYSTAL FOUND  •  %02d / %02d" % [collected, gem_target])
 	if not game_won and player.global_position.distance_to(gate.global_position) < 2.0:
 		if collected >= gem_target:
 			_finish_run(true)
