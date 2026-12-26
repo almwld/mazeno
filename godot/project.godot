@@ -5,7 +5,7 @@ config_version=5
 config/name="Night City"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="An original mobile open-city action adventure prototype."
+config/description="A mobile fantasy maze adventure through twilight gardens, with a horned guardian, crystals, and a magical exit."
 
 [display]
 window/size/viewport_width=1280
