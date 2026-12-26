@@ -38,6 +38,7 @@ jobs:
       UE_ROOT: ${{ vars.UNREAL_ENGINE_ROOT }}
       ANDROID_HOME: ${{ vars.ANDROID_HOME }}
       ANDROID_SDK_ROOT: ${{ vars.ANDROID_HOME }}
+      NDKROOT: ${{ vars.ANDROID_NDK_ROOT }}
       JAVA_HOME: ${{ vars.JAVA_HOME }}
     steps:
       - name: Checkout source
@@ -55,6 +56,8 @@ jobs:
           test -x "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" || { echo "::error::RunUAT.sh was not found under UNREAL_ENGINE_ROOT."; exit 1; }
           test -n "$ANDROID_HOME" || { echo "::error::Set repository variable ANDROID_HOME to the installed Android SDK."; exit 1; }
           test -d "$ANDROID_HOME/platform-tools" || { echo "::error::Android platform-tools are missing."; exit 1; }
+          test -n "$NDKROOT" || { echo "::error::Set repository variable ANDROID_NDK_ROOT to the installed Android NDK."; exit 1; }
+          test -d "$NDKROOT" || { echo "::error::Android NDK directory was not found."; exit 1; }
           test -n "$JAVA_HOME" || { echo "::error::Set repository variable JAVA_HOME to the supported JDK."; exit 1; }
           test -x "$JAVA_HOME/bin/java" || { echo "::error::Java executable was not found."; exit 1; }
           "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" -Help >/dev/null
@@ -81,7 +84,7 @@ jobs:
             -platform=Android \
             -clientconfig="$BUILD_CONFIGURATION" \
             -cookflavor=ASTC \
-            -target= LuminaryMazeUE5 \
+            -target=LuminaryMazeUE5 \
             -compile
 
       - name: Verify packaged output
