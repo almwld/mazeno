@@ -1,6 +1,6 @@
 extends Node3D
 
-# Night City: Twilight Gardens — procedural maze adventure.
+# Luminary Maze: Twilight Gardens — procedural maze adventure.
 const MAZE_SIZE := 21
 const CELL_SIZE := 3.4
 const WALL_HEIGHT := 4.6
@@ -18,6 +18,9 @@ var hud: Label
 var hint: Label
 var gems: Array[Node3D] = []
 var collected := 0
+var score := 0
+var elapsed_seconds := 0.0
+var stage := 1
 var camera_yaw := 0.0
 var touch_origin := Vector2.ZERO
 var touch_vector := Vector2.ZERO
@@ -38,7 +41,7 @@ func _ready() -> void:
 	_build_player()
 	_build_guardian()
 	_build_hud()
-	_show_message("TWILIGHT GARDENS  •  FIND THE 18 CRYSTALS")
+	_show_message("LUMINARY MAZE  •  FIND THE 18 CRYSTALS")
 
 func _generate_maze() -> void:
 	maze.clear()
@@ -311,7 +314,7 @@ func _build_hud() -> void:
 
 func _update_hud() -> void:
 	if hud:
-		hud.text = "TWILIGHT GARDENS     CRYSTALS  %02d / %02d" % [collected, GEM_TARGET]
+		hud.text = "LUMINARY MAZE   STAGE %02d   SCORE %06d   TIME %03d   CRYSTALS %02d / %02d" % [stage, score, int(elapsed_seconds), collected, GEM_TARGET]
 	if hint:
 		hint.text = "DRAG LEFT SIDE TO MOVE  •  DRAG RIGHT SIDE TO LOOK  •  ESCAPE THE GUARDIAN"
 
@@ -358,6 +361,14 @@ func _show_message(value: String) -> void:
 	message_timer = 3.0
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_R:
+			get_tree().reload_current_scene()
+			return
+		if event.keycode == KEY_ENTER and game_won:
+			stage += 1
+			get_tree().reload_current_scene()
+			return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			touch_origin = event.position
@@ -376,6 +387,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_yaw -= event.relative.x * 0.004
 
 func _process(delta: float) -> void:
+	if not game_won:
+		elapsed_seconds += delta
 	for i in range(gems.size() - 1, -1, -1):
 		var gem: Node3D = gems[i]
 		if is_instance_valid(gem):
@@ -385,18 +398,20 @@ func _process(delta: float) -> void:
 				gem.queue_free()
 				gems.remove_at(i)
 				collected += 1
+				score += 100
 				_update_hud()
 				_show_message("CRYSTAL FOUND  •  %02d / %02d" % [collected, GEM_TARGET])
 	if not game_won and player.global_position.distance_to(gate.global_position) < 2.0:
 		if collected >= GEM_TARGET:
 			game_won = true
-			_show_message("GARDEN RESTORED  •  YOU ESCAPED!")
+			_show_message("MAZE CONQUERED  •  NEXT STAGE")
 		else:
 			_show_message("THE GATE NEEDS %d MORE CRYSTALS" % (GEM_TARGET - collected))
 	if not game_won and player.global_position.distance_to(guardian.global_position) < 1.35:
 		player.global_position = _cell_world(Vector2i(1, 1)) + Vector3(0, 1.05, 0)
 		player.velocity = Vector3.ZERO
-		_show_message("THE GUARDIAN CAUGHT YOU  •  RUN!")
+		score = maxi(0, score - 50)
+		_show_message("THE GUARDIAN FOUND YOU  •  TRY AGAIN")
 
 func _physics_process(delta: float) -> void:
 	if game_won:
